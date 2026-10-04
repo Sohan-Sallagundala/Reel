@@ -1226,15 +1226,14 @@ async function similarMovies(
       withScore
     );
   } catch (err) {
-    console.error(
-      "similarMovies error:",
-      err
-    );
-    res.status(502).json({
-      error:
-        "recommender unavailable",
-    });
-  }
+  console.error(
+    "similarMovies error:",
+    err.message
+  );
+
+  // Recommender failure should not break the movie page.
+  res.json([]);
+}
 }
 
 async function watchProviders(
@@ -1554,19 +1553,7 @@ async function rateMovie(
         new: true,
       }
     );
-  try {
-    const {
-      triggerRecommenderRetrain,
-    } = require(
-      "../jobs/recommenderRetrainJob"
-    );
-    triggerRecommenderRetrain();
-  } catch (err) {
-    console.error(
-      "recommender retrain trigger error:",
-      err.message
-    );
-  }
+  
   res.json({
     movieId,
     value:
