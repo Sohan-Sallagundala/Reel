@@ -2,6 +2,8 @@ import os
 import random
 from datetime import date
 import json
+import threading
+import traceback
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
@@ -17,20 +19,38 @@ TMDB_MOVIES_PATH = os.environ.get("TMDB_MOVIES_PATH", "./data/tmdb_5000_movies.c
 TMDB_CREDITS_PATH = os.environ.get("TMDB_CREDITS_PATH", "./data/tmdb_5000_credits.csv")
 SERVICE_TOKEN = os.environ.get("RECOMMENDER_SERVICE_TOKEN", "")
 
-recommender = HybridRecommender(
-    ratings_file=os.path.join(DATA_PATH, "ratings.csv"),
-    links_file=os.path.join(DATA_PATH, "links.csv"),
-    movies_file=TMDB_MOVIES_PATH,
-    credits_file=TMDB_CREDITS_PATH,
-)
+recommender = None
+load_error = None
+retrain_lock = threading.Lock()
+
+
+def load_model():
+    global recommender, load_error
+    try:
+        recommender = HybridRecommender(
+            ratings_file=os.path.join(DATA_PATH, "ratings.csv"),
+            links_file=os.path.join(DATA_PATH, "links.csv"),
+            movies_file=TMDB_MOVIES_PATH,
+            credits_file=TMDB_CREDITS_PATH,
+        )
+    except Exception as exc:
+        load_error = f"{type(exc).__name__}: {exc}"
+        traceback.print_exc()
+
+
+threading.Thread(target=load_model, daemon=True).start()
 
 
 @app.before_request
 def check_token():
-    if not SERVICE_TOKEN:
+    if request.path == "/health":
         return
-    if request.headers.get("X-Service-Token") != SERVICE_TOKEN:
+    if SERVICE_TOKEN and request.headers.get("X-Service-Token") != SERVICE_TOKEN:
         return jsonify({"error": "unauthorized"}), 401
+    if recommender is None:
+        if load_error:
+            return jsonify({"error": "model failed to load", "detail": load_error}), 500
+        return jsonify({"error": "model loading"}), 503
 
 
 def parse_ids(raw):
@@ -41,6 +61,10 @@ def parse_ids(raw):
 
 @app.route("/health")
 def health():
+    if load_error:
+        return jsonify({"status": "error", "detail": load_error}), 500
+    if recommender is None:
+        return jsonify({"status": "loading"}), 200
     return jsonify({"status": "ok", "movies_loaded": recommender.n_items})
 
 
@@ -67,32 +91,11 @@ def cold_start():
     body = request.get_json(force=True)
     favorite_movie_ids = body.get("favoriteMovieIds", [])
     favorite_genres = body.get("favoriteGenres", [])
-    favorite_directors = body.get("favoriteDirectors", [])
     exclude = body.get("exclude", [])
     limit = int(body.get("limit", 20))
 
-    results = recommend_cold_start(
-        recommender,
-        favorite_movie_ids,
-        favorite_genres,
-        exclude,
-        limit,
-        favorite_directors=favorite_directors,
-    )
+    results = recommend_cold_start(recommender, favorite_movie_ids, favorite_genres, exclude, limit)
     return jsonify({"results": results})
-
-
-@app.route("/recommend/personalized", methods=["POST"])
-def personalized():
-    body = request.get_json(force=True)
-    output = recommender.recommend_from_signals(
-        body.get("signals", []),
-        genres=body.get("favoriteGenres", []),
-        directors=body.get("favoriteDirectors", []),
-        exclude=body.get("exclude", []),
-        limit=int(body.get("limit", 20)),
-    )
-    return jsonify(output)
 
 
 @app.route("/recommend/mood", methods=["POST"])
@@ -211,7 +214,8 @@ def random_recommend():
 def retrain():
     body=request.get_json(force=True)
     live=body.get("ratings",[])
-    recommender.retrain_with_live_ratings(live)
+    with retrain_lock:
+        recommender.retrain_with_live_ratings(live)
     return jsonify({"ok":True,"users":recommender.n_users,"movies":recommender.n_items,"liveRatings":len(live)})
 
 if __name__ == "__main__":
