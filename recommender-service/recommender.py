@@ -4,7 +4,6 @@ import pandas as pd
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
-from sklearn.neighbors import NearestNeighbors
 from scipy import sparse
 
 
@@ -192,23 +191,15 @@ def compute_item_similarity(
     train_matrix,
     min_common=20,
     shrinkage=50,
-    top_k=100
+    top_k=100,
+    block_size=256
 ):
-    """
-    Memory-safe item-item similarity.
-
-    The old implementation built a dense N x N similarity matrix.
-    With MovieLens this can consume hundreds of MB and crash a 512 MB
-    Render instance. This version keeps only the strongest top-K
-    neighbors per movie in a sparse CSR matrix.
-    """
     matrix = np.asarray(train_matrix, dtype=np.float32)
     n_items = matrix.shape[1]
 
     if n_items == 0:
         return sparse.csr_matrix((0, 0), dtype=np.float32)
 
-    # Item vectors: items x users. Center ratings by each user's mean.
     rated_mask = matrix > 0
     user_counts = rated_mask.sum(axis=1).astype(np.float32)
     user_sums = matrix.sum(axis=1, dtype=np.float32)
@@ -225,76 +216,58 @@ def compute_item_similarity(
         0.0
     ).astype(np.float32)
 
-    item_vectors = centered.T
-    norms = np.linalg.norm(item_vectors, axis=1, keepdims=True)
+    norms = np.linalg.norm(centered, axis=0)
     norms[norms == 0] = 1.0
-    normalized = item_vectors / norms
+    centered /= norms
 
-    # KNN computes only the nearest neighbors instead of a dense matrix.
-    neighbors_to_keep = min(
-        n_items,
-        max(top_k + 1, 50)
-    )
+    item_counts = rated_mask.sum(axis=0)
+    keep = np.where(item_counts >= min_common)[0]
 
-    nn = NearestNeighbors(
-        n_neighbors=neighbors_to_keep,
-        metric="cosine",
-        algorithm="brute",
-        n_jobs=1
-    )
-    nn.fit(normalized)
-    distances, indices = nn.kneighbors(normalized)
+    if len(keep) < 2:
+        return sparse.csr_matrix((n_items, n_items), dtype=np.float32)
 
-    binary = sparse.csr_matrix(
-        rated_mask.T.astype(np.float32)
-    )
+    vectors = np.ascontiguousarray(centered[:, keep].T)
+    binary = np.ascontiguousarray(rated_mask[:, keep].T.astype(np.float32))
+    del centered, matrix
 
-    rows = []
-    cols = []
-    data = []
+    n_keep = len(keep)
+    k = min(top_k, n_keep - 1)
 
-    for item_idx in range(n_items):
-        neighbor_idx = indices[item_idx]
-        neighbor_dist = distances[item_idx]
+    rows_out = []
+    cols_out = []
+    data_out = []
 
-        # Exclude the item itself and keep only positive similarity.
-        candidates = []
-        for neighbor, distance in zip(neighbor_idx, neighbor_dist):
-            neighbor = int(neighbor)
-            if neighbor == item_idx:
-                continue
+    for start in range(0, n_keep, block_size):
+        end = min(start + block_size, n_keep)
+        size = end - start
 
-            similarity = 1.0 - float(distance)
-            if similarity <= 0:
-                continue
+        sims = vectors[start:end] @ vectors.T
+        common = binary[start:end] @ binary.T
 
-            common = float(
-    binary[item_idx].multiply(binary[neighbor]).sum()
-)
+        sims *= common / (common + shrinkage)
+        sims[(common < min_common) | (sims <= 0)] = 0.0
+        sims[np.arange(size), np.arange(start, end)] = 0.0
+        del common
 
-            if common < min_common:
-                continue
+        top = np.argpartition(-sims, k - 1, axis=1)[:, :k]
+        top_vals = np.take_along_axis(sims, top, axis=1)
+        positive = top_vals > 0
 
-            adjusted = similarity * (
-                common / (common + shrinkage)
-            )
-
-            if adjusted > 0:
-                candidates.append((adjusted, neighbor))
-
-        candidates.sort(reverse=True)
-        candidates = candidates[:top_k]
-
-        for similarity, neighbor in candidates:
-            rows.append(item_idx)
-            cols.append(neighbor)
-            data.append(np.float32(similarity))
+        row_idx = np.repeat(keep[start:end], k).reshape(size, k)
+        rows_out.append(row_idx[positive])
+        cols_out.append(keep[top][positive])
+        data_out.append(top_vals[positive].astype(np.float32))
+        del sims
 
     return sparse.csr_matrix(
-        (data, (rows, cols)),
+        (
+            np.concatenate(data_out),
+            (np.concatenate(rows_out), np.concatenate(cols_out))
+        ),
         shape=(n_items, n_items),
         dtype=np.float32
     )
+
 
 def predict_item_based(
     train_matrix,
@@ -1025,7 +998,7 @@ class HybridRecommender:
                     )
                 )
 
-        profile = (
+        profile = np.asarray(
             self.tfidf_matrix[
                 profile_indices
             ].multiply(
@@ -1068,7 +1041,7 @@ class HybridRecommender:
             scores[
                 valid_positions
             ] = cosine_similarity(
-                np.asarray(profile),
+                profile,
                 self.tfidf_matrix[
                     valid_indices
                 ]
@@ -1403,7 +1376,7 @@ class HybridRecommender:
             for mid in valid
         ]
 
-        profile = (
+        profile = np.asarray(
             self.tfidf_matrix[src]
             .mean(axis=0)
         )
