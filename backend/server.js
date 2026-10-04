@@ -13,7 +13,12 @@ const watchlistRoutes = require("./routes/watchlists");
 const recommendationRoutes = require("./routes/recommendations");
 
 const app = express();
-app.use(cors());
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    credentials: true,
+  })
+);
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
@@ -34,7 +39,9 @@ const PORT = process.env.PORT || 4000;
 
 connectMongo()
   .then(() => {
-    app.listen(PORT, () => console.log(`Backend listening on port ${PORT}`));
+    app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Backend listening on port ${PORT}`);
+});
     scheduleDailyPickJob();
     scheduleRecommenderRetrain();
   })
