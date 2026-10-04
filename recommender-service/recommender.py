@@ -4,6 +4,8 @@ import pandas as pd
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.neighbors import NearestNeighbors
+from scipy import sparse
 
 
 RATINGS_FILE = "ml-latest-small/ratings.csv"
@@ -189,27 +191,33 @@ def train_biased_mf(
 def compute_item_similarity(
     train_matrix,
     min_common=20,
-    shrinkage=50
+    shrinkage=50,
+    top_k=100
 ):
-    matrix = train_matrix.astype(
-        np.float32
-    )
+    """
+    Memory-safe item-item similarity.
 
+    The old implementation built a dense N x N similarity matrix.
+    With MovieLens this can consume hundreds of MB and crash a 512 MB
+    Render instance. This version keeps only the strongest top-K
+    neighbors per movie in a sparse CSR matrix.
+    """
+    matrix = np.asarray(train_matrix, dtype=np.float32)
+    n_items = matrix.shape[1]
+
+    if n_items == 0:
+        return sparse.csr_matrix((0, 0), dtype=np.float32)
+
+    # Item vectors: items x users. Center ratings by each user's mean.
     rated_mask = matrix > 0
-
-    user_means = np.zeros(
-        matrix.shape[0],
-        dtype=np.float32
+    user_counts = rated_mask.sum(axis=1).astype(np.float32)
+    user_sums = matrix.sum(axis=1, dtype=np.float32)
+    user_means = np.divide(
+        user_sums,
+        user_counts,
+        out=np.zeros_like(user_sums),
+        where=user_counts > 0
     )
-
-    for u in range(matrix.shape[0]):
-
-        if rated_mask[u].any():
-
-            user_means[u] = matrix[
-                u,
-                rated_mask[u]
-            ].mean()
 
     centered = np.where(
         rated_mask,
@@ -217,49 +225,76 @@ def compute_item_similarity(
         0.0
     ).astype(np.float32)
 
-    norms = np.linalg.norm(
-        centered,
-        axis=0
+    item_vectors = centered.T
+    norms = np.linalg.norm(item_vectors, axis=1, keepdims=True)
+    norms[norms == 0] = 1.0
+    normalized = item_vectors / norms
+
+    # KNN computes only the nearest neighbors instead of a dense matrix.
+    neighbors_to_keep = min(
+        n_items,
+        max(top_k + 1, 50)
     )
 
-    norms[norms == 0] = 1e-8
+    nn = NearestNeighbors(
+        n_neighbors=neighbors_to_keep,
+        metric="cosine",
+        algorithm="brute",
+        n_jobs=1
+    )
+    nn.fit(normalized)
+    distances, indices = nn.kneighbors(normalized)
 
-    normalized = centered / norms
-
-    similarity = (
-        normalized.T @ normalized
+    binary = sparse.csr_matrix(
+        rated_mask.T.astype(np.float32)
     )
 
-    binary = rated_mask.astype(
-        np.float32
+    rows = []
+    cols = []
+    data = []
+
+    for item_idx in range(n_items):
+        neighbor_idx = indices[item_idx]
+        neighbor_dist = distances[item_idx]
+
+        # Exclude the item itself and keep only positive similarity.
+        candidates = []
+        for neighbor, distance in zip(neighbor_idx, neighbor_dist):
+            neighbor = int(neighbor)
+            if neighbor == item_idx:
+                continue
+
+            similarity = 1.0 - float(distance)
+            if similarity <= 0:
+                continue
+
+            common = float(
+    binary[item_idx].multiply(binary[neighbor]).sum()
+)
+
+            if common < min_common:
+                continue
+
+            adjusted = similarity * (
+                common / (common + shrinkage)
+            )
+
+            if adjusted > 0:
+                candidates.append((adjusted, neighbor))
+
+        candidates.sort(reverse=True)
+        candidates = candidates[:top_k]
+
+        for similarity, neighbor in candidates:
+            rows.append(item_idx)
+            cols.append(neighbor)
+            data.append(np.float32(similarity))
+
+    return sparse.csr_matrix(
+        (data, (rows, cols)),
+        shape=(n_items, n_items),
+        dtype=np.float32
     )
-
-    common_counts = (
-        binary.T @ binary
-    )
-
-    similarity[
-        common_counts < min_common
-    ] = 0.0
-
-    similarity *= (
-        common_counts
-        / (common_counts + shrinkage)
-    )
-
-    similarity[
-        similarity < 0
-    ] = 0.0
-
-    np.fill_diagonal(
-        similarity,
-        0.0
-    )
-
-    return similarity.astype(
-        np.float32
-    )
-
 
 def predict_item_based(
     train_matrix,
@@ -276,10 +311,10 @@ def predict_item_based(
     if not rated_mask.any():
         return global_mean
 
-    sims = item_similarity[
-        i,
-        rated_mask
-    ]
+    if sparse.issparse(item_similarity):
+        sims = item_similarity.getrow(i)[:, rated_mask].toarray().ravel()
+    else:
+        sims = item_similarity[i, rated_mask]
 
     ratings = user_ratings[
         rated_mask
@@ -536,21 +571,26 @@ def build_content_model(
     credits_file,
     links_file
 ):
+    """Build the TMDB content model while keeping pandas memory low."""
+
+    # Only load columns actually used by the recommender. The raw TMDB
+    # credits file is large, and loading unused columns wastes RAM.
     movies = pd.read_csv(
-        movies_file
+        movies_file,
+        usecols=[
+            "id", "title", "genres", "keywords", "overview",
+            "runtime", "vote_average", "vote_count"
+        ]
     )
 
     credits = pd.read_csv(
-        credits_file
+        credits_file,
+        usecols=["movie_id", "cast", "crew"]
     )
 
     links = pd.read_csv(
-        links_file
-    )
-
-    credits = credits.drop(
-        columns=["title"],
-        errors="ignore"
+        links_file,
+        usecols=["movieId", "tmdbId"]
     )
 
     tmdb = movies.merge(
@@ -559,6 +599,8 @@ def build_content_model(
         right_on="movie_id",
         how="inner"
     )
+
+    del movies, credits
 
     tmdb["id"] = pd.to_numeric(
         tmdb["id"],
@@ -570,129 +612,59 @@ def build_content_model(
         errors="coerce"
     )
 
-    links = links.dropna(
-        subset=["tmdbId"]
-    ).copy()
+    links = links.dropna(subset=["tmdbId"]).copy()
+    links["tmdbId"] = links["tmdbId"].astype(np.int32)
 
-    links["tmdbId"] = (
-        links["tmdbId"].astype(int)
-    )
-
-    tmdb = tmdb.dropna(
-        subset=["id"]
-    ).copy()
-
-    tmdb["id"] = (
-        tmdb["id"].astype(int)
-    )
+    tmdb = tmdb.dropna(subset=["id"]).copy()
+    tmdb["id"] = tmdb["id"].astype(np.int32)
 
     tmdb = tmdb.merge(
-        links[
-            ["movieId", "tmdbId"]
-        ],
+        links[["movieId", "tmdbId"]],
         left_on="id",
         right_on="tmdbId",
         how="inner"
     )
 
-    tmdb["genres"] = (
-        tmdb["genres"]
-        .apply(parse_names)
-    )
+    del links
 
-    tmdb["keywords"] = (
-        tmdb["keywords"]
-        .apply(parse_names)
-    )
+    tmdb["genres"] = tmdb["genres"].apply(parse_names)
+    tmdb["keywords"] = tmdb["keywords"].apply(parse_names)
+    tmdb["cast"] = tmdb["cast"].apply(lambda x: get_top_cast(x, 5))
+    tmdb["director"] = tmdb["crew"].apply(get_director)
 
-    tmdb["cast"] = (
-        tmdb["cast"]
-        .apply(
-            lambda x: get_top_cast(
-                x,
-                5
-            )
-        )
-    )
+    tmdb["overview"] = tmdb["overview"].fillna("")
+    tmdb["title"] = tmdb["title"].fillna("")
+    tmdb["runtime"] = pd.to_numeric(
+        tmdb["runtime"], errors="coerce"
+    ).fillna(0).astype(np.float32)
+    tmdb["vote_average"] = pd.to_numeric(
+        tmdb["vote_average"], errors="coerce"
+    ).fillna(0).astype(np.float32)
+    tmdb["vote_count"] = pd.to_numeric(
+        tmdb["vote_count"], errors="coerce"
+    ).fillna(0).astype(np.float32)
 
-    tmdb["director"] = (
-        tmdb["crew"]
-        .apply(get_director)
-    )
+    tmdb["genres_list"] = tmdb["genres"].apply(list)
 
-    tmdb["overview"] = (
-        tmdb["overview"]
-        .fillna("")
+    tmdb["genres"] = tmdb["genres"].apply(
+        lambda x: " ".join(name.replace(" ", "") for name in x)
     )
-
-    tmdb["title"] = (
-        tmdb["title"]
-        .fillna("")
+    tmdb["keywords"] = tmdb["keywords"].apply(
+        lambda x: " ".join(name.replace(" ", "") for name in x)
     )
-
-    # Keep original genre list for explanations
-    tmdb["genres_list"] = (
-        tmdb["genres"].apply(
-            lambda x: list(x)
-        )
+    tmdb["cast"] = tmdb["cast"].apply(
+        lambda x: " ".join(name.replace(" ", "") for name in x)
     )
-
-    tmdb["genres"] = (
-        tmdb["genres"]
-        .apply(
-            lambda x: " ".join(
-                name.replace(" ", "")
-                for name in x
-            )
-        )
-    )
-
-    tmdb["keywords"] = (
-        tmdb["keywords"]
-        .apply(
-            lambda x: " ".join(
-                name.replace(" ", "")
-                for name in x
-            )
-        )
-    )
-
-    tmdb["cast"] = (
-        tmdb["cast"]
-        .apply(
-            lambda x: " ".join(
-                name.replace(" ", "")
-                for name in x
-            )
-        )
-    )
-
-    tmdb["director"] = (
-        tmdb["director"]
-        .apply(
-            lambda x: x.replace(
-                " ",
-                ""
-            )
-        )
+    tmdb["director"] = tmdb["director"].apply(
+        lambda x: x.replace(" ", "")
     )
 
     tmdb["content"] = (
-        tmdb["overview"]
-        + " "
-        + tmdb["genres"]
-        + " "
-        + tmdb["genres"]
-        + " "
-        + tmdb["keywords"]
-        + " "
-        + tmdb["keywords"]
-        + " "
-        + tmdb["cast"]
-        + " "
-        + tmdb["director"]
-        + " "
-        + tmdb["director"]
+        tmdb["overview"] + " "
+        + tmdb["genres"] + " " + tmdb["genres"] + " "
+        + tmdb["keywords"] + " " + tmdb["keywords"] + " "
+        + tmdb["cast"] + " "
+        + tmdb["director"] + " " + tmdb["director"]
     ).str.lower().str.strip()
 
     vectorizer = TfidfVectorizer(
@@ -702,28 +674,16 @@ def build_content_model(
         sublinear_tf=True
     )
 
-    tfidf_matrix = (
-        vectorizer.fit_transform(
-            tmdb["content"]
-        )
-    )
+    tfidf_matrix = vectorizer.fit_transform(tmdb["content"])
 
-    tmdb = tmdb.reset_index(
-        drop=True
-    )
+    tmdb = tmdb.reset_index(drop=True)
 
     movie_id_to_content_index = {
         int(movie_id): index
-        for index, movie_id in enumerate(
-            tmdb["movieId"]
-        )
+        for index, movie_id in enumerate(tmdb["movieId"])
     }
 
-    return (
-        tmdb,
-        tfidf_matrix,
-        movie_id_to_content_index
-    )
+    return tmdb, tfidf_matrix, movie_id_to_content_index
 
 
 # ============================================================
@@ -880,7 +840,8 @@ class HybridRecommender:
             compute_item_similarity(
                 self.train_matrix,
                 min_common=min_common,
-                shrinkage=shrinkage
+                shrinkage=shrinkage,
+                top_k=100
             )
         )
 
@@ -1107,7 +1068,7 @@ class HybridRecommender:
             scores[
                 valid_positions
             ] = cosine_similarity(
-                profile,
+                np.asarray(profile),
                 self.tfidf_matrix[
                     valid_indices
                 ]
@@ -1275,34 +1236,21 @@ class HybridRecommender:
                 self.movie_to_idx[movie_id]
             )
 
-            similarities = (
-                self.item_similarity[
-                    source_idx
-                ]
-            )
-
-            for idx, score in enumerate(
-                similarities
-            ):
-
+            row = self.item_similarity.getrow(source_idx)
+            for idx, score in zip(row.indices, row.data):
+                idx = int(idx)
                 if idx not in self.idx_to_movie:
                     continue
 
-                candidate_id = int(
-                    self.idx_to_movie[idx]
-                )
-
+                candidate_id = int(self.idx_to_movie[idx])
                 if candidate_id == movie_id:
                     continue
 
                 score = float(score)
-
                 if score <= 0:
                     continue
 
-                candidates[
-                    candidate_id
-                ] = {
+                candidates[candidate_id] = {
                     "item_score": score,
                     "content_score": 0.0
                 }
@@ -1592,7 +1540,9 @@ class HybridRecommender:
         if cf_items:
             vec = np.zeros(self.n_items, dtype=np.float32)
             for i, w in cf_items:
-                vec += w * self.item_similarity[i]
+                row = self.item_similarity.getrow(i)
+                if row.nnz:
+                    vec[row.indices] += float(w) * row.data
             positions = np.asarray(
                 [self.movie_to_idx.get(int(m), -1) for m in movie_ids]
             )
@@ -1858,7 +1808,8 @@ class HybridRecommender:
             compute_item_similarity(
                 self.train_matrix,
                 min_common=20,
-                shrinkage=50
+                shrinkage=50,
+                top_k=100
             )
         )
 
