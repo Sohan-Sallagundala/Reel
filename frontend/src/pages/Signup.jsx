@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import client from "../api/client";
 import { useAuth } from "../context/AuthContext.jsx";
-import GoogleSignInButton from "../components/GoogleSignInButton.jsx";
 
 export default function Signup() {
   const [name, setName] = useState("");
@@ -16,23 +15,42 @@ export default function Signup() {
 
   useEffect(() => {
     const clean = username.toLowerCase().trim();
+
     if (clean.length < 3) {
       setUsernameStatus(null);
       return;
     }
+
     const timeout = setTimeout(() => {
       client
-        .get("/auth/check-username", { params: { username: clean } })
-        .then((r) => setUsernameStatus(r.data.available ? "available" : "taken"));
+        .get("/auth/check-username", {
+          params: { username: clean },
+        })
+        .then((r) =>
+          setUsernameStatus(
+            r.data.available ? "available" : "taken"
+          )
+        )
+        .catch(() => {
+          setUsernameStatus(null);
+        });
     }, 350);
+
     return () => clearTimeout(timeout);
   }, [username]);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
+
     try {
-      const { data } = await client.post("/auth/register", { name, username, email, password });
+      const { data } = await client.post("/auth/register", {
+        name,
+        username,
+        email,
+        password,
+      });
+
       loginWithToken(data.token, data.user);
       navigate("/onboarding");
     } catch (err) {
@@ -41,33 +59,87 @@ export default function Signup() {
   }
 
   return (
-    <div className="container" style={{ maxWidth: 420, paddingTop: 80, paddingBottom: 40 }}>
+    <div
+      className="container"
+      style={{
+        maxWidth: 420,
+        paddingTop: 80,
+        paddingBottom: 40,
+      }}
+    >
       <h1 style={{ marginBottom: 24 }}>Create your account</h1>
-      <form onSubmit={handleSubmit} className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <input className="input" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} required />
+
+      <form
+        onSubmit={handleSubmit}
+        className="card"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 14,
+        }}
+      >
+        <input
+          className="input"
+          placeholder="Name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+        />
+
         <div>
           <input
             className="input"
             placeholder="Username"
             value={username}
-            onChange={(e) => setUsername(e.target.value.toLowerCase())}
+            onChange={(e) =>
+              setUsername(e.target.value.toLowerCase())
+            }
             required
           />
+
           {usernameStatus && (
             <div
-              style={{ fontSize: 12, marginTop: 4, color: usernameStatus === "available" ? "var(--cyan)" : "var(--pink)" }}
+              style={{
+                fontSize: 12,
+                marginTop: 4,
+                color:
+                  usernameStatus === "available"
+                    ? "var(--cyan)"
+                    : "var(--pink)",
+              }}
             >
-              {usernameStatus === "available" ? "Username available" : "Username taken"}
+              {usernameStatus === "available"
+                ? "Username available"
+                : "Username taken"}
             </div>
           )}
         </div>
-        <input className="input" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input className="input" placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+
+        <input
+          className="input"
+          placeholder="Email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+
+        <input
+          className="input"
+          placeholder="Password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+
         {error && <p style={{ color: "var(--pink)" }}>{error}</p>}
-        <button className="btn btn-primary" type="submit">Create account</button>
+
+        <button className="btn btn-primary" type="submit">
+          Create account
+        </button>
       </form>
-      <div style={{ margin: "16px 0", textAlign: "center" }} className="text-muted">or</div>
-      <GoogleSignInButton />
+
       <p className="text-muted" style={{ marginTop: 20 }}>
         Already have an account? <Link to="/login">Sign in</Link>
       </p>

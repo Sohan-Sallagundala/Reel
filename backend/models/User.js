@@ -12,7 +12,11 @@ const socialsSchema = new mongoose.Schema(
 
 const userSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true },
+    name: {
+      type: String,
+      required: true,
+    },
+
     username: {
       type: String,
       required: true,
@@ -23,20 +27,53 @@ const userSchema = new mongoose.Schema(
       maxlength: 20,
       match: /^[a-z0-9_]+$/,
     },
-    email: { type: String, required: true, unique: true, lowercase: true },
+
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+    },
+
     passwordHash: String,
-    googleId: { type: String, index: true },
+
     avatar: String,
+
     bio: String,
-    socials: { type: socialsSchema, default: {} },
+
+    socials: {
+      type: socialsSchema,
+      default: {},
+    },
+
     favoriteGenres: [String],
+
     favoriteDirectors: [String],
+
     favoriteMovieIds: [Number],
-    onboarded: { type: Boolean, default: false },
-    followers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
-    following: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+
+    onboarded: {
+      type: Boolean,
+      default: false,
+    },
+
+    followers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+
+    following: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
 module.exports = mongoose.model("User", userSchema);
