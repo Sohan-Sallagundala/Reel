@@ -288,3 +288,27 @@ button {
     transform: translateY(0);
   }
 }
+.similar-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 80px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.similar-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--muted);
+  border-radius: 50%;
+  animation: similarSpin 1s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes similarSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

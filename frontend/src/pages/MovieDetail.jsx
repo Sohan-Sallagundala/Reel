@@ -601,18 +601,16 @@ export default function MovieDetail() {
         </p>
 
         {similarLoading ? (
-          <p
-            className="text-muted"
-            style={{ fontSize: 13 }}
-          >
-            Waking up…
-          </p>
+          <div className="similar-loading">
+            <div className="similar-spinner"></div>
+            <span>Finding your next watch...</span>
+          </div>
         ) : similarUnavailable ? (
           <p
             className="text-muted"
             style={{ fontSize: 13 }}
           >
-            Waking up…
+            Recommendations are temporarily unavailable.
           </p>
         ) : similar.length > 0 ? (
           <MovieRow
