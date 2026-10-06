@@ -43,12 +43,16 @@ export default function MovieDetail() {
 
   const [reviewText, setReviewText] = useState("");
   const [similarLoading, setSimilarLoading] = useState(true);
-  const [similarUnavailable, setSimilarUnavailable] = useState(false);
 
   const load = useCallback(() => {
+    let retryTimer;
+    let cancelled = false;
+
     client
       .get(`/movies/${id}`)
       .then((r) => {
+        if (cancelled) return;
+
         const movie = r.data;
         const mainPoster = getPosterUrl(movie?.posterPath);
 
@@ -61,43 +65,55 @@ export default function MovieDetail() {
         } else {
           client
             .get(`/movies/${id}/omdb`)
-            .then((omdb) =>
+            .then((omdb) => {
+              if (cancelled) return;
+
               setData((d) => ({
                 ...d,
                 movie,
                 poster: getPosterUrl(omdb.data?.poster),
-              }))
-            )
-            .catch(() =>
+              }));
+            })
+            .catch(() => {
+              if (cancelled) return;
+
               setData((d) => ({
                 ...d,
                 movie,
                 poster: null,
-              }))
-            );
+              }));
+            });
         }
       })
-      .catch(() =>
+      .catch(() => {
+        if (cancelled) return;
+
         setData((d) => ({
           ...d,
           movie: null,
-        }))
-      );
+        }));
+      });
 
     setSimilarLoading(true);
-    setSimilarUnavailable(false);
-
-    let retryTimer;
 
     const fetchSimilar = async () => {
+      if (cancelled) return;
+
       try {
         const r = await client.get(`/movies/${id}/similar`, {
           params: { limit: 3 },
         });
 
+        if (cancelled) return;
+
         const movies = Array.isArray(r.data)
           ? r.data.slice(0, 3)
           : [];
+
+        if (movies.length === 0) {
+          retryTimer = setTimeout(fetchSimilar, 3000);
+          return;
+        }
 
         setData((d) => ({
           ...d,
@@ -106,6 +122,8 @@ export default function MovieDetail() {
 
         setSimilarLoading(false);
       } catch (err) {
+        if (cancelled) return;
+
         retryTimer = setTimeout(fetchSimilar, 3000);
       }
     };
@@ -114,35 +132,44 @@ export default function MovieDetail() {
 
     client
       .get(`/movies/${id}/reviews`)
-      .then((r) =>
+      .then((r) => {
+        if (cancelled) return;
+
         setData((d) => ({
           ...d,
           reviews: Array.isArray(r.data) ? r.data : [],
-        }))
-      )
-      .catch(() =>
+        }));
+      })
+      .catch(() => {
+        if (cancelled) return;
+
         setData((d) => ({
           ...d,
           reviews: [],
-        }))
-      );
+        }));
+      });
 
     client
       .get(`/movies/${id}/watch-providers?region=IN`)
-      .then((r) =>
+      .then((r) => {
+        if (cancelled) return;
+
         setData((d) => ({
           ...d,
           providers: r.data,
-        }))
-      )
-      .catch(() =>
+        }));
+      })
+      .catch(() => {
+        if (cancelled) return;
+
         setData((d) => ({
           ...d,
           providers: null,
-        }))
-      );
+        }));
+      });
 
     return () => {
+      cancelled = true;
       clearTimeout(retryTimer);
     };
   }, [id]);

@@ -29,7 +29,7 @@ function LoadingScreen() {
       setLine(
         LOADING_LINES[Math.floor(Math.random() * LOADING_LINES.length)]
       );
-    }, 3800);
+    }, 2000);
 
     return () => clearInterval(interval);
   }, []);
