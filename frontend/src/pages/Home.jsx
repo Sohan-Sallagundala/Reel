@@ -3,19 +3,42 @@ import { Link } from "react-router-dom";
 import client from "../api/client";
 import MovieRow from "../components/MovieRow.jsx";
 import MoodPicker from "../components/MoodPicker.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Home() {
+  const { user } = useAuth();
+
   const [pick, setPick] = useState(null);
   const [forYou, setForYou] = useState([]);
-  const [tasteSection, setTasteSection] = useState({ title: "", movies: [] });
+  const [tasteSection, setTasteSection] = useState({
+    title: "",
+    movies: [],
+  });
   const [myLists, setMyLists] = useState([]);
   const [classics, setClassics] = useState([]);
 
   useEffect(() => {
-    client.get("/recommendations/movie-of-the-day")
-      .then((r) => setPick(r.data));
+    client
+      .get("/movies/top-rated", {
+        params: {
+          limit: 10,
+          minRatings: 100,
+        },
+      })
+      .then((r) => setClassics(r.data))
+      .catch(() => {});
 
-    client.get("/recommendations/personalized", { params: { limit: 20 } })
+    if (!user) return;
+
+    client
+      .get("/recommendations/movie-of-the-day")
+      .then((r) => setPick(r.data))
+      .catch(() => {});
+
+    client
+      .get("/recommendations/personalized", {
+        params: { limit: 20 },
+      })
       .then((r) =>
         setTasteSection({
           title: r.data.title || "Picked for your taste",
@@ -24,23 +47,25 @@ export default function Home() {
       )
       .catch(() => {});
 
-    client.get("/recommendations/for-you")
+    client
+      .get("/recommendations/for-you")
       .then((r) => setForYou(r.data))
       .catch(() => {});
 
-    client.get("/watchlists/mine")
+    client
+      .get("/watchlists/mine")
       .then((r) => setMyLists(r.data))
       .catch(() => {});
+  }, [user]);
 
-    client.get("/movies/top-rated", {
-      params: {
-        limit: 10,
-        minRatings: 100,
-      },
-    })
-      .then((r) => setClassics(r.data))
-      .catch(() => {});
-  }, []);
+  const requireLogin = () => {
+    if (!user) {
+      alert("Sign in to use these features.");
+      return false;
+    }
+
+    return true;
+  };
 
   return (
     <div className="container page-container">
@@ -84,6 +109,8 @@ export default function Home() {
         <button
           className="btn"
           onClick={async () => {
+            if (!requireLogin()) return;
+
             const r = await client.post("/recommendations/random");
 
             if (r.data?.id) {
@@ -95,24 +122,38 @@ export default function Home() {
         </button>
       </div>
 
-      <MoodPicker />
+      <div
+        onClickCapture={(e) => {
+          if (!user) {
+            e.preventDefault();
+            e.stopPropagation();
+            alert("Sign in to use these features.");
+          }
+        }}
+      >
+        <MoodPicker />
+      </div>
 
-      <MovieRow
-        title={tasteSection.title}
-        movies={tasteSection.movies}
-      />
+      {user && (
+        <>
+          <MovieRow
+            title={tasteSection.title}
+            movies={tasteSection.movies}
+          />
 
-      <MovieRow
-        title="Recommended for you"
-        movies={forYou}
-      />
+          <MovieRow
+            title="Recommended for you"
+            movies={forYou}
+          />
+        </>
+      )}
 
       <MovieRow
         title="Classics & all-time favorites"
         movies={classics}
       />
 
-      {myLists.length > 0 && (
+      {user && myLists.length > 0 && (
         <div style={{ marginBottom: 36 }}>
           <h2 style={{ marginBottom: 16, fontSize: 18 }}>
             Your watchlists
