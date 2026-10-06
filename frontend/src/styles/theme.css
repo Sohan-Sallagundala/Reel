@@ -123,3 +123,168 @@ button {
   .brand-title { font-size: 17px; }
   .brand-subtitle { font-size: 9px; }
 }
+
+.cinephile-loading {
+  min-height: calc(100vh - 70px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px;
+  animation: loadingFadeIn 0.5s ease;
+}
+
+.film-reel {
+  width: 110px;
+  height: 110px;
+  border: 7px solid var(--purple);
+  border-radius: 50%;
+  position: relative;
+  animation: reelSpin 2.2s linear infinite;
+  box-shadow:
+    0 0 25px rgba(139, 92, 246, 0.35),
+    0 0 60px rgba(255, 43, 214, 0.12);
+}
+
+.reel-hole {
+  position: absolute;
+  width: 21px;
+  height: 21px;
+  background: var(--bg);
+  border: 3px solid var(--pink);
+  border-radius: 50%;
+}
+
+.reel-hole-1 {
+  top: 10px;
+  left: 39px;
+}
+
+.reel-hole-2 {
+  top: 31px;
+  right: 10px;
+}
+
+.reel-hole-3 {
+  bottom: 10px;
+  right: 22px;
+}
+
+.reel-hole-4 {
+  bottom: 10px;
+  left: 22px;
+}
+
+.reel-hole-5 {
+  top: 31px;
+  left: 10px;
+}
+
+.reel-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--purple), var(--pink));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: white;
+  box-shadow: 0 0 15px rgba(255, 43, 214, 0.4);
+}
+
+.loading-title {
+  margin-top: 28px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+
+.loading-title span {
+  color: var(--pink);
+}
+
+.loading-line {
+  margin-top: 12px;
+  min-height: 24px;
+  max-width: 430px;
+  color: var(--muted);
+  font-size: 14px;
+  animation: jokePop 0.4s ease;
+}
+
+.loading-dots {
+  display: flex;
+  gap: 7px;
+  margin-top: 20px;
+}
+
+.loading-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--purple);
+  animation: dotBounce 1.2s infinite ease-in-out;
+}
+
+.loading-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.loading-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes reelSpin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dotBounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+
+  30% {
+    transform: translateY(-7px);
+    opacity: 1;
+  }
+}
+
+@keyframes loadingFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes jokePop {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

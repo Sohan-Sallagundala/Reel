@@ -5,9 +5,67 @@ import MovieRow from "../components/MovieRow.jsx";
 import MoodPicker from "../components/MoodPicker.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
+const LOADING_LINES = [
+  "Lisan al-Gaib is loading your next obsession...",
+  "Consulting the cinephile council...",
+  "Telling my therapist I watched 4 A24 movies back-to-back for 'healing'...",
+  "The algorithm is cooking. Please do not disturb.",
+  "Checking if your taste is valid. No promises.",
+  "Searching for your next personality trait...",
+  "Loading cinema. Touch grass meanwhile.",
+  "Manifesting a 4.5-star rating from an obscure 1970s Polish film...",
+  "Finding an obscure film so you can add it to your bio like a badge of honor...",
+  "The algorithm is cooking. Please do not disturb.",
+  "Calculating the emotional damage...",
+  "opening a warmhole to a parallel universe where you are the protagonist of a 1970s French arthouse film...",
+  "Digging up a $2 Russian arthouse film that will break your spirit...",
+];
+
+function LoadingScreen() {
+  const [line, setLine] = useState(LOADING_LINES[0]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setLine(
+        LOADING_LINES[Math.floor(Math.random() * LOADING_LINES.length)]
+      );
+    }, 1800);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="cinephile-loading">
+      <div className="film-reel">
+        <div className="reel-hole reel-hole-1"></div>
+        <div className="reel-hole reel-hole-2"></div>
+        <div className="reel-hole reel-hole-3"></div>
+        <div className="reel-hole reel-hole-4"></div>
+        <div className="reel-hole reel-hole-5"></div>
+        <div className="reel-center">▶</div>
+      </div>
+
+      <div className="loading-title">
+        REEL<span>.</span>
+      </div>
+
+      <div className="loading-line" key={line}>
+        {line}
+      </div>
+
+      <div className="loading-dots">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const { user } = useAuth();
 
+  const [loading, setLoading] = useState(true);
   const [pick, setPick] = useState(null);
   const [forYou, setForYou] = useState([]);
   const [tasteSection, setTasteSection] = useState({
@@ -18,44 +76,54 @@ export default function Home() {
   const [classics, setClassics] = useState([]);
 
   useEffect(() => {
-    client
-      .get("/movies/top-rated", {
-        params: {
-          limit: 10,
-          minRatings: 100,
-        },
-      })
-      .then((r) => setClassics(r.data))
-      .catch(() => {});
+    setLoading(true);
 
-    if (!user) return;
-
-    client
-      .get("/recommendations/movie-of-the-day")
-      .then((r) => setPick(r.data))
-      .catch(() => {});
-
-    client
-      .get("/recommendations/personalized", {
-        params: { limit: 20 },
-      })
-      .then((r) =>
-        setTasteSection({
-          title: r.data.title || "Picked for your taste",
-          movies: r.data.movies || [],
+    const requests = [
+      client
+        .get("/movies/top-rated", {
+          params: {
+            limit: 10,
+            minRatings: 100,
+          },
         })
-      )
-      .catch(() => {});
+        .then((r) => setClassics(r.data))
+        .catch(() => {}),
+    ];
 
-    client
-      .get("/recommendations/for-you")
-      .then((r) => setForYou(r.data))
-      .catch(() => {});
+    if (user) {
+      requests.push(
+        client
+          .get("/recommendations/movie-of-the-day")
+          .then((r) => setPick(r.data))
+          .catch(() => {}),
 
-    client
-      .get("/watchlists/mine")
-      .then((r) => setMyLists(r.data))
-      .catch(() => {});
+        client
+          .get("/recommendations/personalized", {
+            params: { limit: 20 },
+          })
+          .then((r) =>
+            setTasteSection({
+              title: r.data.title || "Picked for your taste",
+              movies: r.data.movies || [],
+            })
+          )
+          .catch(() => {}),
+
+        client
+          .get("/recommendations/for-you")
+          .then((r) => setForYou(r.data))
+          .catch(() => {}),
+
+        client
+          .get("/watchlists/mine")
+          .then((r) => setMyLists(r.data))
+          .catch(() => {})
+      );
+    }
+
+    Promise.allSettled(requests).finally(() => {
+      setLoading(false);
+    });
   }, [user]);
 
   const requireLogin = () => {
@@ -66,6 +134,10 @@ export default function Home() {
 
     return true;
   };
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
 
   return (
     <div className="container page-container">
