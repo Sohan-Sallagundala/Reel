@@ -87,34 +87,30 @@ export default function MovieDetail() {
     setSimilarLoading(true);
     setSimilarUnavailable(false);
 
-    client
-      .get(`/movies/${id}/similar`, {
-        params: { limit: 3 },
-      })
-      .then((r) => {
+    let retryTimer;
+
+    const fetchSimilar = async () => {
+      try {
+        const r = await client.get(`/movies/${id}/similar`, {
+          params: { limit: 3 },
+        });
+
+        const movies = Array.isArray(r.data)
+          ? r.data.slice(0, 3)
+          : [];
+
         setData((d) => ({
           ...d,
-          similar: Array.isArray(r.data)
-            ? r.data.slice(0, 3)
-            : [],
-        }));
-      })
-      .catch((err) => {
-        setData((d) => ({
-          ...d,
-          similar: [],
+          similar: movies,
         }));
 
-        if (
-          err.response?.status === 502 ||
-          err.response?.status === 503
-        ) {
-          setSimilarUnavailable(true);
-        }
-      })
-      .finally(() => {
         setSimilarLoading(false);
-      });
+      } catch (err) {
+        retryTimer = setTimeout(fetchSimilar, 3000);
+      }
+    };
+
+    fetchSimilar();
 
     client
       .get(`/movies/${id}/reviews`)
@@ -145,10 +141,20 @@ export default function MovieDetail() {
           providers: null,
         }))
       );
+
+    return () => {
+      clearTimeout(retryTimer);
+    };
   }, [id]);
 
   useEffect(() => {
-    load();
+    const cleanup = load();
+
+    return () => {
+      if (typeof cleanup === "function") {
+        cleanup();
+      }
+    };
   }, [id, load]);
 
   const apiCall = async (endpoint, body) => {
@@ -605,13 +611,6 @@ export default function MovieDetail() {
             <div className="similar-spinner"></div>
             <span>Finding your next watch...</span>
           </div>
-        ) : similarUnavailable ? (
-          <p
-            className="text-muted"
-            style={{ fontSize: 13 }}
-          >
-            Recommendations are temporarily unavailable.
-          </p>
         ) : similar.length > 0 ? (
           <MovieRow
             title="Similar films"
