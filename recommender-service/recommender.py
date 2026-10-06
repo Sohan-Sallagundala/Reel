@@ -13,9 +13,7 @@ MOVIES_FILE = "tmdb_5000_movies.csv"
 CREDITS_FILE = "tmdb_5000_credits.csv"
 
 
-# ============================================================
 # DATA LOADING
-# ============================================================
 
 def load_ratings(path, split_ratio=0.8, seed=42):
     df = pd.read_csv(path)
@@ -66,9 +64,7 @@ def load_ratings(path, split_ratio=0.8, seed=42):
     )
 
 
-# ============================================================
 # MATRIX FACTORIZATION
-# ============================================================
 
 def train_biased_mf(
     train_matrix,
@@ -183,9 +179,7 @@ def train_biased_mf(
     )
 
 
-# ============================================================
 # ITEM-ITEM SIMILARITY
-# ============================================================
 
 def compute_item_similarity(
     train_matrix,
@@ -329,9 +323,7 @@ def predict_item_based(
     )
 
 
-# ============================================================
 # USER-USER SIMILARITY
-# ============================================================
 
 def compute_user_similarity(
     train_matrix,
@@ -462,9 +454,7 @@ def predict_user_based(
     )
 
 
-# ============================================================
 # TMDB HELPERS
-# ============================================================
 
 def parse_names(value):
 
@@ -535,9 +525,7 @@ def get_director(value):
     return ""
 
 
-# ============================================================
 # BUILD TMDB CONTENT MODEL
-# ============================================================
 
 def build_content_model(
     movies_file,
@@ -659,9 +647,7 @@ def build_content_model(
     return tmdb, tfidf_matrix, movie_id_to_content_index
 
 
-# ============================================================
 # NORMALIZATION
-# ============================================================
 
 def minmax(values):
 
@@ -690,9 +676,7 @@ def minmax(values):
     )
 
 
-# ============================================================
 # HYBRID RECOMMENDER
-# ============================================================
 
 class HybridRecommender:
 
@@ -849,9 +833,7 @@ class HybridRecommender:
         )
 
 
-    # ========================================================
     # MATRIX FACTORIZATION SCORES
-    # ========================================================
 
     def mf_scores(
         self,
@@ -882,9 +864,7 @@ class HybridRecommender:
         )
 
 
-    # ========================================================
     # ITEM COLLABORATIVE FILTERING
-    # ========================================================
 
     def item_cf_scores(
         self,
@@ -911,9 +891,7 @@ class HybridRecommender:
         )
 
 
-    # ========================================================
     # USER COLLABORATIVE FILTERING
-    # ========================================================
 
     def user_cf_scores(
         self,
@@ -940,9 +918,7 @@ class HybridRecommender:
         )
 
 
-    # ========================================================
     # CONTENT SCORES
-    # ========================================================
 
     def content_scores(
         self,
@@ -1050,9 +1026,7 @@ class HybridRecommender:
         return scores
 
 
-    # ========================================================
     # USER RECOMMENDATIONS
-    # ========================================================
 
     def recommend_for_user(
         self,
@@ -1169,9 +1143,7 @@ class HybridRecommender:
         )
 
 
-    # ========================================================
     # NEW: TOP 3 SIMILAR MOVIES
-    # ========================================================
 
     def similar_movies(
         self,
@@ -1344,9 +1316,7 @@ class HybridRecommender:
         return results[:limit]
 
 
-    # ========================================================
     # WATCHLIST RECOMMENDATIONS
-    # ========================================================
 
     def recommend_from_movies(
         self,
@@ -1621,9 +1591,7 @@ class HybridRecommender:
         }
 
 
-    # ========================================================
     # LIVE RETRAINING
-    # ========================================================
 
     def retrain_with_live_ratings(
         self,
@@ -1800,9 +1768,7 @@ class HybridRecommender:
         )
 
 
-    # ========================================================
     # EXPLANATIONS
-    # ========================================================
 
     def explain_recommendation(
         self,
@@ -2084,9 +2050,7 @@ class HybridRecommender:
         }
 
 
-# ============================================================
 # DIRECT TEST
-# ============================================================
 
 if __name__ == "__main__":
 

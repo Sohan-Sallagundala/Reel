@@ -1,7 +1,9 @@
 import React from "react";
 import { Routes, Route } from "react-router-dom";
+
 import Navbar from "./components/Navbar.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
 import Onboarding from "./pages/Onboarding.jsx";
@@ -18,16 +20,23 @@ export default function App() {
   return (
     <>
       <Navbar />
+
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/onboarding" element={<Onboarding />} />
 
-        {/* Personalized — login required */}
-        <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-        <Route path="/watchlists" element={<ProtectedRoute><Watchlists /></ProtectedRoute>} />
+        <Route path="/" element={<Home />} />
 
-        {/* Browsable without login — write actions inside these pages are gated individually */}
+        <Route
+          path="/watchlists"
+          element={
+            <ProtectedRoute>
+              <Watchlists />
+            </ProtectedRoute>
+          }
+        />
+
         <Route path="/explore" element={<Explore />} />
         <Route path="/movies/:id" element={<MovieDetail />} />
         <Route path="/search" element={<SearchResults />} />

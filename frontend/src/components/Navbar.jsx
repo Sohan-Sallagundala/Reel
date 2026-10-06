@@ -9,7 +9,9 @@ export default function Navbar() {
 
   function handleSearchSubmit(e) {
     e.preventDefault();
+
     if (!query.trim()) return;
+
     navigate(`/search?q=${encodeURIComponent(query.trim())}`);
   }
 
@@ -34,17 +36,30 @@ export default function Navbar() {
           padding: "14px 40px",
         }}
       >
-        <Link to={user ? "/" : "/explore"} className="brand">
+        <Link to="/" className="brand">
           <span className="brand-title">Reel</span>
           <span className="brand-subtitle">By the Lisan al-Gaib</span>
         </Link>
 
-        <Link to="/explore" className="btn">Explore</Link>
+        <Link to="/explore" className="btn">
+          Explore
+        </Link>
 
-        <form onSubmit={handleSearchSubmit} style={{ marginLeft: "auto", flex: "1 1 180px", maxWidth: 280 }}>
+        <form
+          onSubmit={handleSearchSubmit}
+          style={{
+            marginLeft: "auto",
+            flex: "1 1 180px",
+            maxWidth: 280,
+          }}
+        >
           <input
             className="input"
-            style={{ width: "100%", borderRadius: 999, padding: "10px 18px" }}
+            style={{
+              width: "100%",
+              borderRadius: 999,
+              padding: "10px 18px",
+            }}
             placeholder="Search movies or people..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -52,13 +67,30 @@ export default function Navbar() {
         </form>
 
         {user ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <Link to="/watchlists" className="btn">Lists</Link>
-            <Link to={`/profile/${user.id}`} className="btn">{user.name}</Link>
-            <button className="btn" onClick={logout}>Log out</button>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              flexWrap: "wrap",
+            }}
+          >
+            <Link to="/watchlists" className="btn">
+              Lists
+            </Link>
+
+            <Link to={`/profile/${user.id}`} className="btn">
+              {user.name}
+            </Link>
+
+            <button className="btn" onClick={logout}>
+              Log out
+            </button>
           </div>
         ) : (
-          <Link to="/login" className="btn btn-primary">Sign in</Link>
+          <Link to="/login" className="btn btn-primary">
+            Sign in
+          </Link>
         )}
       </div>
     </nav>
