@@ -23,28 +23,35 @@ export default function MovieCard({ movie }) {
   const initialPoster = getPosterUrl(movie?.posterPath);
 
   const [poster, setPoster] = useState(initialPoster);
+  const [fallbackTried, setFallbackTried] = useState(false);
 
   useEffect(() => {
-    const tmdbPoster = getPosterUrl(movie?.posterPath);
+    setPoster(getPosterUrl(movie?.posterPath));
+    setFallbackTried(false);
+  }, [movie?.id, movie?.posterPath]);
 
-    if (tmdbPoster) {
-      setPoster(tmdbPoster);
+  const tryOmdbFallback = async () => {
+    if (fallbackTried) {
+      setPoster(null);
       return;
     }
 
-    client
-      .get(`/movies/${movie.id}/omdb`)
-      .then((r) => {
-        const omdbPoster = getPosterUrl(
-          r.data?.poster
-        );
+    setFallbackTried(true);
 
-        setPoster(omdbPoster || null);
-      })
-      .catch(() => {
+    try {
+      const r = await client.get(`/movies/${movie.id}/omdb`);
+
+      const omdbPoster = getPosterUrl(r.data?.poster);
+
+      if (omdbPoster) {
+        setPoster(omdbPoster);
+      } else {
         setPoster(null);
-      });
-  }, [movie?.id, movie?.posterPath]);
+      }
+    } catch {
+      setPoster(null);
+    }
+  };
 
   return (
     <Link
@@ -73,8 +80,8 @@ export default function MovieCard({ movie }) {
           <img
             src={poster}
             alt={movie.title}
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
+            onError={() => {
+              tryOmdbFallback();
             }}
             style={{
               width: "100%",
