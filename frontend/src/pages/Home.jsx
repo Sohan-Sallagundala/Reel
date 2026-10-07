@@ -6,19 +6,19 @@ import MoodPicker from "../components/MoodPicker.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 const LOADING_LINES = [
-  "Lisan al-Gaib is loading your next obsession...",
-  "Consulting the cinephile council...",
-  "Telling my therapist I watched 4 A24 movies back-to-back for 'healing'...",
-  "The algorithm is cooking. Please do not disturb.",
-  "Checking if your taste is valid. No promises.",
-  "Searching for your next personality trait...",
+  "Lisan al-Gaib is opening a portal to THE PARADISE...",
+  "Loki is holding the timeline hostage. Please wait...",
+  "The algorithm is cooking. Please do not disturb...",
+  "Wait, Nolan just broke another imax camera...",
+  "Searching for your next personality...",
   "Loading cinema. Touch grass meanwhile.",
-  "Manifesting a 4.5-star rating from an obscure 1970s Polish film...",
-  "Finding an obscure film so you can add it to your bio like a badge of honor...",
+  "Tyler Durden is making a soap. Please wait...",
+  "Restoring the synderverse...",
+  "Random loading line...",
   "The algorithm is cooking. Please do not disturb.",
-  "Calculating the emotional damage...",
-  "opening a warmhole to a parallel universe where you are the protagonist of a 1970s French arthouse film...",
-  "Digging up a $2 Russian arthouse film that will break your spirit...",
+  "Calculating total number of spiderman reboots...",
+  "opening a warmhole to a parallel universe...",
+  "Making a russian movie on a $2 budget...",
 ];
 
 function LoadingScreen() {
