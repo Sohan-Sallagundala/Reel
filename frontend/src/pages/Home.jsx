@@ -27,7 +27,9 @@ function LoadingScreen() {
   useEffect(() => {
     const interval = setInterval(() => {
       setLine(
-        LOADING_LINES[Math.floor(Math.random() * LOADING_LINES.length)]
+        LOADING_LINES[
+          Math.floor(Math.random() * LOADING_LINES.length)
+        ]
       );
     }, 2000);
 
@@ -36,13 +38,18 @@ function LoadingScreen() {
 
   return (
     <div className="cinephile-loading">
-      <div className="film-reel">
-        <div className="reel-hole reel-hole-1"></div>
-        <div className="reel-hole reel-hole-2"></div>
-        <div className="reel-hole reel-hole-3"></div>
-        <div className="reel-hole reel-hole-4"></div>
-        <div className="reel-hole reel-hole-5"></div>
-        <div className="reel-center">▶</div>
+      <div className="film-reel-loader">
+        <div className="film-reel">
+          <div className="reel-hole reel-hole-1"></div>
+          <div className="reel-hole reel-hole-2"></div>
+          <div className="reel-hole reel-hole-3"></div>
+          <div className="reel-hole reel-hole-4"></div>
+          <div className="reel-hole reel-hole-5"></div>
+          <div className="reel-center"></div>
+        </div>
+
+        <div className="film-strip film-strip-left"></div>
+        <div className="film-strip film-strip-right"></div>
       </div>
 
       <div className="loading-title">
@@ -103,8 +110,11 @@ export default function Home() {
           })
           .then((r) =>
             setTasteSection({
-              title: r.data.title || "Picked for your taste",
-              movies: r.data.movies || [],
+              title:
+                r.data.title ||
+                "Picked for your taste",
+              movies:
+                r.data.movies || [],
             })
           )
           .catch(() => {}),
@@ -183,10 +193,13 @@ export default function Home() {
           onClick={async () => {
             if (!requireLogin()) return;
 
-            const r = await client.post("/recommendations/random");
+            const r = await client.post(
+              "/recommendations/random"
+            );
 
             if (r.data?.id) {
-              window.location.href = `/movies/${r.data.id}`;
+              window.location.href =
+                `/movies/${r.data.id}`;
             }
           }}
         >
