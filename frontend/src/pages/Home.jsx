@@ -21,6 +21,29 @@ const LOADING_LINES = [
   "Making a russian movie on a $2 budget...",
 ];
 
+const FRAME_COUNT = 4;
+const HOLES_PER_FRAME = 4;
+
+function FilmFrame({ index }) {
+  return (
+    <div className="film-frame">
+      <div className="film-rail">
+        {Array.from({ length: HOLES_PER_FRAME }).map((_, i) => (
+          <div key={i} className="film-hole"></div>
+        ))}
+      </div>
+
+      <div className={`film-picture film-picture-${index % 4}`}></div>
+
+      <div className="film-rail">
+        {Array.from({ length: HOLES_PER_FRAME }).map((_, i) => (
+          <div key={i} className="film-hole"></div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function LoadingScreen() {
   const [line, setLine] = useState(LOADING_LINES[0]);
 
@@ -38,32 +61,28 @@ function LoadingScreen() {
 
   return (
     <div className="cinephile-loading">
-      <div className="film-reel-loader">
-        <div className="film-reel">
-          <div className="reel-hole reel-hole-1"></div>
-          <div className="reel-hole reel-hole-2"></div>
-          <div className="reel-hole reel-hole-3"></div>
-          <div className="reel-hole reel-hole-4"></div>
-          <div className="reel-hole reel-hole-5"></div>
-          <div className="reel-center"></div>
+      <div className="film-strip-wrap">
+        <div className="film-track">
+          {Array.from({ length: FRAME_COUNT * 2 }).map((_, i) => (
+            <FilmFrame key={i} index={i % FRAME_COUNT} />
+          ))}
+        </div>
+      </div>
+
+      <div className="loading-content">
+        <div className="loading-title">
+          REEL<span>.</span>
         </div>
 
-        <div className="film-strip film-strip-left"></div>
-        <div className="film-strip film-strip-right"></div>
-      </div>
+        <div className="loading-line" key={line}>
+          {line}
+        </div>
 
-      <div className="loading-title">
-        REEL<span>.</span>
-      </div>
-
-      <div className="loading-line" key={line}>
-        {line}
-      </div>
-
-      <div className="loading-dots">
-        <span></span>
-        <span></span>
-        <span></span>
+        <div className="loading-dots">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
       </div>
     </div>
   );
