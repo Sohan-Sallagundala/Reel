@@ -14,10 +14,9 @@ const LOADING_LINES = [
   "Loading cinema. Touch grass meanwhile.",
   "Tyler Durden is making a soap. Please wait...",
   "Restoring the synderverse...",
-  "Random loading line...",
   "The algorithm is cooking. Please do not disturb.",
   "Calculating total number of spiderman reboots...",
-  "opening a warmhole to a parallel universe...",
+  "opening a wormhole to a parallel universe...",
   "Making a russian movie on a $2 budget...",
 ];
 
