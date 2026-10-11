@@ -23,14 +23,18 @@ export default function Profile() {
     client
       .get(`/users/${id}/watched`)
       .then((r) => setWatched(r.data))
-      .catch((err) => setWatchedError(err.response?.data?.error || "unavailable"));
+      .catch((err) =>
+        setWatchedError(err.response?.data?.error || "unavailable"),
+      );
   }
 
   useEffect(load, [id]);
 
   useEffect(() => {
     if (!isSelf) return;
-    client.get("/users/me/follow-requests").then((r) => setIncomingRequests(r.data));
+    client
+      .get("/users/me/follow-requests")
+      .then((r) => setIncomingRequests(r.data));
   }, [isSelf, id]);
 
   async function sendRequest() {
@@ -45,7 +49,9 @@ export default function Profile() {
   }
 
   async function respond(requestId, accept) {
-    await client.post(`/users/follow-requests/${requestId}/respond`, { accept });
+    await client.post(`/users/follow-requests/${requestId}/respond`, {
+      accept,
+    });
     setIncomingRequests((prev) => prev.filter((r) => r.id !== requestId));
   }
 
@@ -67,44 +73,84 @@ export default function Profile() {
     }
   }
 
-  if (!profile) return <div className="container page-container">Loading...</div>;
+  if (!profile)
+    return <div className="container page-container">Loading...</div>;
 
   return (
     <div className="container page-container">
-      <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 16,
+          flexWrap: "wrap",
+        }}
+      >
         <div>
           <h1>{profile.name}</h1>
-          <span className="text-muted" style={{ fontSize: 13 }}>@{profile.username}</span>
+          <span className="text-muted" style={{ fontSize: 13 }}>
+            @{profile.username}
+          </span>
         </div>
         {!isSelf && (
           <>
             {!me ? (
-              <Link to="/login" className="btn btn-primary">Sign in to follow</Link>
+              <Link to="/login" className="btn btn-primary">
+                Sign in to follow
+              </Link>
             ) : profile.isFollowing ? (
-              <button className="btn" onClick={unfollow}>Following</button>
+              <button className="btn" onClick={unfollow}>
+                Following
+              </button>
             ) : profile.requestPending ? (
               <span className="pill">Requested</span>
             ) : (
-              <button className="btn btn-primary" onClick={sendRequest}>Follow</button>
+              <button className="btn btn-primary" onClick={sendRequest}>
+                Follow
+              </button>
             )}
           </>
         )}
       </div>
 
-      <div style={{ display: "flex", gap: 16, margin: "10px 0", flexWrap: "wrap" }}>
-        <Link to={`/profile/${id}/followers`} className="text-muted">{profile.followerCount} followers</Link>
-        <Link to={`/profile/${id}/following`} className="text-muted">{profile.followingCount} following</Link>
+      <div
+        style={{ display: "flex", gap: 16, margin: "10px 0", flexWrap: "wrap" }}
+      >
+        <Link to={`/profile/${id}/followers`} className="text-muted">
+          {profile.followerCount} followers
+        </Link>
+        <Link to={`/profile/${id}/following`} className="text-muted">
+          {profile.followingCount} following
+        </Link>
       </div>
 
       {isSelf && incomingRequests.length > 0 && (
-        <div className="card" style={{ marginTop: 16, padding: 16, maxWidth: 480 }}>
+        <div
+          className="card"
+          style={{ marginTop: 16, padding: 16, maxWidth: 480 }}
+        >
           <h3 style={{ fontSize: 14, marginBottom: 10 }}>Follow requests</h3>
           {incomingRequests.map((r) => (
-            <div key={r.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-              <span>{r.from.name} <span className="text-muted">@{r.from.username}</span></span>
+            <div
+              key={r.id}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: 8,
+              }}
+            >
+              <span>
+                {r.from.name}{" "}
+                <span className="text-muted">@{r.from.username}</span>
+              </span>
               <div style={{ display: "flex", gap: 6 }}>
-                <button className="btn" onClick={() => respond(r.id, true)}>Accept</button>
-                <button className="btn" onClick={() => respond(r.id, false)}>Decline</button>
+                <button className="btn" onClick={() => respond(r.id, true)}>
+                  Accept
+                </button>
+                <button className="btn" onClick={() => respond(r.id, false)}>
+                  Decline
+                </button>
               </div>
             </div>
           ))}
@@ -112,7 +158,10 @@ export default function Profile() {
       )}
 
       {isSelf ? (
-        <div className="card" style={{ marginTop: 16, padding: 16, maxWidth: 480 }}>
+        <div
+          className="card"
+          style={{ marginTop: 16, padding: 16, maxWidth: 480 }}
+        >
           <input
             className="input"
             placeholder="Username"
@@ -132,40 +181,74 @@ export default function Profile() {
             style={{ marginTop: 8 }}
             placeholder="Website"
             value={(socialsDraft ?? profile.socials)?.website || ""}
-            onChange={(e) => setSocialsDraft({ ...(socialsDraft ?? profile.socials), website: e.target.value })}
+            onChange={(e) =>
+              setSocialsDraft({
+                ...(socialsDraft ?? profile.socials),
+                website: e.target.value,
+              })
+            }
           />
           <input
             className="input"
             style={{ marginTop: 8 }}
             placeholder="Instagram"
             value={(socialsDraft ?? profile.socials)?.instagram || ""}
-            onChange={(e) => setSocialsDraft({ ...(socialsDraft ?? profile.socials), instagram: e.target.value })}
+            onChange={(e) =>
+              setSocialsDraft({
+                ...(socialsDraft ?? profile.socials),
+                instagram: e.target.value,
+              })
+            }
           />
           <input
             className="input"
             style={{ marginTop: 8 }}
             placeholder="Twitter/X"
             value={(socialsDraft ?? profile.socials)?.twitter || ""}
-            onChange={(e) => setSocialsDraft({ ...(socialsDraft ?? profile.socials), twitter: e.target.value })}
+            onChange={(e) =>
+              setSocialsDraft({
+                ...(socialsDraft ?? profile.socials),
+                twitter: e.target.value,
+              })
+            }
           />
           <input
             className="input"
             style={{ marginTop: 8 }}
             placeholder="Letterboxd"
             value={(socialsDraft ?? profile.socials)?.letterboxd || ""}
-            onChange={(e) => setSocialsDraft({ ...(socialsDraft ?? profile.socials), letterboxd: e.target.value })}
+            onChange={(e) =>
+              setSocialsDraft({
+                ...(socialsDraft ?? profile.socials),
+                letterboxd: e.target.value,
+              })
+            }
           />
-          {saveError && <p style={{ color: "var(--pink)", marginTop: 8 }}>{saveError}</p>}
-          <button className="btn btn-primary" style={{ marginTop: 10 }} onClick={saveProfile}>
+          {saveError && (
+            <p style={{ color: "var(--pink)", marginTop: 8 }}>{saveError}</p>
+          )}
+          <button
+            className="btn btn-primary"
+            style={{ marginTop: 10 }}
+            onClick={saveProfile}
+          >
             Save
           </button>
         </div>
       ) : (
         <>
           {profile.bio && <p style={{ maxWidth: 480 }}>{profile.bio}</p>}
-          <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
-            {profile.socials?.instagram && <span className="pill">IG: {profile.socials.instagram}</span>}
-            {profile.socials?.letterboxd && <span className="pill">Letterboxd: {profile.socials.letterboxd}</span>}
+          <div
+            style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}
+          >
+            {profile.socials?.instagram && (
+              <span className="pill">IG: {profile.socials.instagram}</span>
+            )}
+            {profile.socials?.letterboxd && (
+              <span className="pill">
+                Letterboxd: {profile.socials.letterboxd}
+              </span>
+            )}
           </div>
         </>
       )}

@@ -6,7 +6,11 @@ const router = express.Router();
 
 router.get("/search", optionalAuth, ctrl.searchUsers);
 router.get("/me/follow-requests", requireAuth, ctrl.listIncomingRequests);
-router.post("/follow-requests/:requestId/respond", requireAuth, ctrl.respondFollowRequest);
+router.post(
+  "/follow-requests/:requestId/respond",
+  requireAuth,
+  ctrl.respondFollowRequest,
+);
 
 router.get("/:id", optionalAuth, ctrl.getProfile);
 router.put("/me", requireAuth, ctrl.updateProfile);

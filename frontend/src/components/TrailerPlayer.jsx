@@ -5,7 +5,10 @@ export default function TrailerPlayer({ movieId }) {
   const [trailer, setTrailer] = useState(null);
 
   useEffect(() => {
-    client.get(`/movies/${movieId}/trailer`).then((r) => setTrailer(r.data)).catch(() => {});
+    client
+      .get(`/movies/${movieId}/trailer`)
+      .then((r) => setTrailer(r.data))
+      .catch(() => {});
   }, [movieId]);
 
   if (!trailer?.key) return null;

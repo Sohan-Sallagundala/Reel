@@ -49,11 +49,7 @@ function LoadingScreen() {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setLine(
-        LOADING_LINES[
-          Math.floor(Math.random() * LOADING_LINES.length)
-        ]
-      );
+      setLine(LOADING_LINES[Math.floor(Math.random() * LOADING_LINES.length)]);
     }, 2000);
 
     return () => clearInterval(interval);
@@ -129,12 +125,9 @@ export default function Home() {
           })
           .then((r) =>
             setTasteSection({
-              title:
-                r.data.title ||
-                "Picked for your taste",
-              movies:
-                r.data.movies || [],
-            })
+              title: r.data.title || "Picked for your taste",
+              movies: r.data.movies || [],
+            }),
           )
           .catch(() => {}),
 
@@ -146,7 +139,7 @@ export default function Home() {
         client
           .get("/watchlists/mine")
           .then((r) => setMyLists(r.data))
-          .catch(() => {})
+          .catch(() => {}),
       );
     }
 
@@ -186,14 +179,9 @@ export default function Home() {
             Your pick for today
           </div>
 
-          <h1 style={{ fontSize: "clamp(20px, 5vw, 28px)" }}>
-            {pick.title}
-          </h1>
+          <h1 style={{ fontSize: "clamp(20px, 5vw, 28px)" }}>{pick.title}</h1>
 
-          <p
-            className="text-muted"
-            style={{ maxWidth: 600, marginTop: 8 }}
-          >
+          <p className="text-muted" style={{ maxWidth: 600, marginTop: 8 }}>
             {pick.overview}
           </p>
         </Link>
@@ -212,13 +200,10 @@ export default function Home() {
           onClick={async () => {
             if (!requireLogin()) return;
 
-            const r = await client.post(
-              "/recommendations/random"
-            );
+            const r = await client.post("/recommendations/random");
 
             if (r.data?.id) {
-              window.location.href =
-                `/movies/${r.data.id}`;
+              window.location.href = `/movies/${r.data.id}`;
             }
           }}
         >
@@ -240,28 +225,17 @@ export default function Home() {
 
       {user && (
         <>
-          <MovieRow
-            title={tasteSection.title}
-            movies={tasteSection.movies}
-          />
+          <MovieRow title={tasteSection.title} movies={tasteSection.movies} />
 
-          <MovieRow
-            title="Recommended for you"
-            movies={forYou}
-          />
+          <MovieRow title="Recommended for you" movies={forYou} />
         </>
       )}
 
-      <MovieRow
-        title="Classics & all-time favorites"
-        movies={classics}
-      />
+      <MovieRow title="Classics & all-time favorites" movies={classics} />
 
       {user && myLists.length > 0 && (
         <div style={{ marginBottom: 36 }}>
-          <h2 style={{ marginBottom: 16, fontSize: 18 }}>
-            Your watchlists
-          </h2>
+          <h2 style={{ marginBottom: 16, fontSize: 18 }}>Your watchlists</h2>
 
           <div
             style={{
@@ -278,9 +252,7 @@ export default function Home() {
                 style={{ padding: 16 }}
               >
                 {l.name}{" "}
-                <span className="text-muted">
-                  ({l.movieIds.length})
-                </span>
+                <span className="text-muted">({l.movieIds.length})</span>
               </Link>
             ))}
           </div>

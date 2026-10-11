@@ -7,7 +7,7 @@ const reviewSchema = new mongoose.Schema(
     text: { type: String, required: true, maxlength: 4000 },
     rating: { type: Number, min: 0.5, max: 5 },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 reviewSchema.index({ movieId: 1, createdAt: -1 });

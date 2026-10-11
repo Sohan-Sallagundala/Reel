@@ -46,9 +46,7 @@ export default function SearchResults() {
 
   async function loadSearchHistory() {
     try {
-      const response = await client.get(
-        "/movies/search-history"
-      );
+      const response = await client.get("/movies/search-history");
 
       setHistory(response.data);
     } catch {
@@ -61,9 +59,7 @@ export default function SearchResults() {
       return;
     }
 
-    const confirmed = window.confirm(
-      "Clear all your search history?"
-    );
+    const confirmed = window.confirm("Clear all your search history?");
 
     if (!confirmed) {
       return;
@@ -72,20 +68,13 @@ export default function SearchResults() {
     setClearingHistory(true);
 
     try {
-      await client.delete(
-        "/movies/search-history"
-      );
+      await client.delete("/movies/search-history");
 
       setHistory([]);
     } catch (error) {
-      console.error(
-        "Failed to clear search history:",
-        error
-      );
+      console.error("Failed to clear search history:", error);
 
-      alert(
-        "Could not clear search history. Please try again."
-      );
+      alert("Could not clear search history. Please try again.");
     } finally {
       setClearingHistory(false);
     }
@@ -93,22 +82,14 @@ export default function SearchResults() {
 
   return (
     <div className="container page-container">
+      <h1 style={{ marginBottom: 8 }}>Results for "{q}"</h1>
 
-      <h1 style={{ marginBottom: 8 }}>
-        Results for "{q}"
-      </h1>
-
-      <p
-        className="text-muted"
-        style={{ marginBottom: 28 }}
-      >
+      <p className="text-muted" style={{ marginBottom: 28 }}>
         {loading
           ? "Searching..."
           : `${results.length} movies, ${people.length} people found`}
       </p>
 
-
-      
       {people.length > 0 && (
         <div style={{ marginBottom: 36 }}>
           <h3
@@ -129,15 +110,11 @@ export default function SearchResults() {
             }}
           >
             {people.map((person) => (
-              <PersonCard
-                key={person.id}
-                person={person}
-              />
+              <PersonCard key={person.id} person={person} />
             ))}
           </div>
         </div>
       )}
-
 
       <h3
         style={{
@@ -150,25 +127,14 @@ export default function SearchResults() {
 
       <div className="movie-grid">
         {results.map((movie) => (
-          <MovieCard
-            key={movie.id}
-            movie={movie}
-          />
+          <MovieCard key={movie.id} movie={movie} />
         ))}
       </div>
 
+      {!loading && results.length === 0 && people.length === 0 && (
+        <p className="text-muted">Nothing matched that search.</p>
+      )}
 
-      
-      {!loading &&
-        results.length === 0 &&
-        people.length === 0 && (
-          <p className="text-muted">
-            Nothing matched that search.
-          </p>
-        )}
-
-
-   
       {history.length > 0 && (
         <div
           style={{
@@ -176,7 +142,6 @@ export default function SearchResults() {
             paddingBottom: 30,
           }}
         >
-
           <div
             style={{
               display: "flex",
@@ -187,7 +152,6 @@ export default function SearchResults() {
               flexWrap: "wrap",
             }}
           >
-
             <h3
               style={{
                 fontSize: 14,
@@ -207,13 +171,9 @@ export default function SearchResults() {
                 padding: "7px 12px",
               }}
             >
-              {clearingHistory
-                ? "Clearing..."
-                : "Clear search history"}
+              {clearingHistory ? "Clearing..." : "Clear search history"}
             </button>
-
           </div>
-
 
           <div
             style={{
@@ -222,24 +182,18 @@ export default function SearchResults() {
               flexWrap: "wrap",
             }}
           >
-
             {history.map((item, index) => (
               <Link
                 key={`${item.query}-${index}`}
-                to={`/search?q=${encodeURIComponent(
-                  item.query
-                )}`}
+                to={`/search?q=${encodeURIComponent(item.query)}`}
                 className="pill"
               >
                 {item.query}
               </Link>
             ))}
-
           </div>
-
         </div>
       )}
-
     </div>
   );
 }

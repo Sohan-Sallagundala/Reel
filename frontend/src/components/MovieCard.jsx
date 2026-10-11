@@ -5,10 +5,7 @@ import client from "../api/client";
 function getPosterUrl(path) {
   if (!path) return null;
 
-  if (
-    path.startsWith("http://") ||
-    path.startsWith("https://")
-  ) {
+  if (path.startsWith("http://") || path.startsWith("https://")) {
     return path;
   }
 
@@ -110,8 +107,7 @@ export default function MovieCard({ movie }) {
             fontSize: 12,
             marginTop: 4,
           }}
-        >
-        </div>
+        ></div>
       )}
 
       {movie.rating != null && (

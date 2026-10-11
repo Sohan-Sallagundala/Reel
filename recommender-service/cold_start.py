@@ -7,7 +7,9 @@ def normalize_token(value):
     return str(value).lower().replace(" ", "").strip()
 
 
-def quality_scores(tmdb): #Calculates a baseline quality score for every movie based on TMDB ratings and vote counts.
+def quality_scores(
+    tmdb,
+):  # Calculates a baseline quality score for every movie based on TMDB ratings and vote counts.
     n = len(tmdb)
     if "vote_average" not in tmdb.columns or "vote_count" not in tmdb.columns:
         return np.zeros(n, dtype=np.float32)
@@ -20,7 +22,9 @@ def quality_scores(tmdb): #Calculates a baseline quality score for every movie b
     return quality.astype(np.float32)
 
 
-def scale(values): #Normalizes a NumPy array by dividing all values by the array's maximum
+def scale(
+    values,
+):  # Normalizes a NumPy array by dividing all values by the array's maximum
     values = np.asarray(values, dtype=np.float32)
     top = values.max() if values.size else 0
     if top <= 0:
@@ -29,7 +33,9 @@ def scale(values): #Normalizes a NumPy array by dividing all values by the array
 
 
 def director_match_scores(tmdb, favorite_directors):
-    tokens = {normalize_token(d) for d in (favorite_directors or []) if d and str(d).strip()}
+    tokens = {
+        normalize_token(d) for d in (favorite_directors or []) if d and str(d).strip()
+    }
     if not tokens or "director" not in tmdb.columns:
         return None
     directors = tmdb["director"].fillna("").map(normalize_token)
@@ -37,7 +43,9 @@ def director_match_scores(tmdb, favorite_directors):
 
 
 def genre_match_scores(tmdb, favorite_genres):
-    tokens = {normalize_token(g) for g in (favorite_genres or []) if g and str(g).strip()}
+    tokens = {
+        normalize_token(g) for g in (favorite_genres or []) if g and str(g).strip()
+    }
     if not tokens:
         return None
     column = "genres_list" if "genres_list" in tmdb.columns else None
@@ -101,7 +109,9 @@ def recommend_cold_start(
             continue
         if final[pos] <= 0:
             break
-        results.append({"movieId": movie_id, "content_score": round(float(final[pos]), 3)})
+        results.append(
+            {"movieId": movie_id, "content_score": round(float(final[pos]), 3)}
+        )
         if len(results) >= limit:
             break
 

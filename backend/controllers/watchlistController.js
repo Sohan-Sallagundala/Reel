@@ -151,7 +151,7 @@ async function addMovie(req, res) {
 
     await Watchlist.updateOne(
       { _id: watchlist._id },
-      { $addToSet: { movieIds: movieId } }
+      { $addToSet: { movieIds: movieId } },
     );
 
     res.json({ added: movieId });
@@ -185,7 +185,7 @@ async function removeMovie(req, res) {
 
     await Watchlist.updateOne(
       { _id: watchlist._id },
-      { $pull: { movieIds: movieId } }
+      { $pull: { movieIds: movieId } },
     );
 
     res.json({ removed: movieId });
@@ -239,7 +239,7 @@ async function addCollaborator(req, res) {
     // Store the actual MongoDB ObjectId.
     await Watchlist.updateOne(
       { _id: watchlist._id },
-      { $addToSet: { collaborators: user._id } }
+      { $addToSet: { collaborators: user._id } },
     );
 
     res.json({

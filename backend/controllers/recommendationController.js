@@ -13,7 +13,10 @@ async function excludedMovieIds(userId) {
 
 async function forYou(req, res) {
   const user = await User.findById(req.userId);
-  const highRatings = await Rating.find({ user: req.userId, value: { $gte: 4 } }).limit(200);
+  const highRatings = await Rating.find({
+    user: req.userId,
+    value: { $gte: 4 },
+  }).limit(200);
   const exclude = await excludedMovieIds(req.userId);
 
   const favoriteMovieIds = [
@@ -24,7 +27,10 @@ async function forYou(req, res) {
   try {
     const userKey = recommenderUserId(req.userId);
     const { data } = await recommenderClient.get(`/recommend/${userKey}`, {
-      params: { exclude: exclude.join(","), limit: Number(req.query.limit || 20) },
+      params: {
+        exclude: exclude.join(","),
+        limit: Number(req.query.limit || 20),
+      },
     });
     if (data.cold_start) {
       const cold = await recommenderClient.post("/recommend/cold-start", {
@@ -34,7 +40,9 @@ async function forYou(req, res) {
         exclude,
         limit: Number(req.query.limit || 20),
       });
-      const movies = await fetchMoviesByIds(cold.data.results.map((r) => r.movieId));
+      const movies = await fetchMoviesByIds(
+        cold.data.results.map((r) => r.movieId),
+      );
       return res.json(movies);
     }
     const movies = await fetchMoviesByIds(data.results.map((r) => r.movieId));
@@ -47,13 +55,16 @@ async function forYou(req, res) {
 async function personalized(req, res) {
   const limit = Number(req.query.limit || 20);
   const now = Date.now();
-  const daysSince = (date) => (date ? Math.max((now - new Date(date).getTime()) / 86400000, 0) : 0);
+  const daysSince = (date) =>
+    date ? Math.max((now - new Date(date).getTime()) / 86400000, 0) : 0;
 
   try {
     const user = await User.findById(req.userId);
     const [ratings, watched] = await Promise.all([
       Rating.find({ user: req.userId }).sort({ updatedAt: -1 }).limit(300),
-      WatchedEntry.find({ user: req.userId }).sort({ watchedAt: -1 }).limit(200),
+      WatchedEntry.find({ user: req.userId })
+        .sort({ watchedAt: -1 })
+        .limit(200),
     ]);
 
     const ratingByMovie = new Map(ratings.map((r) => [r.movieId, r]));
@@ -84,11 +95,19 @@ async function personalized(req, res) {
 
     (user.favoriteMovieIds || []).forEach((movieId) => {
       if (signals.has(movieId)) return;
-      signals.set(movieId, { movieId, kind: "favorite", rating: null, daysAgo: 0 });
+      signals.set(movieId, {
+        movieId,
+        kind: "favorite",
+        rating: null,
+        daysAgo: 0,
+      });
     });
 
     const exclude = [
-      ...new Set([...(await excludedMovieIds(req.userId)), ...watched.map((w) => w.movieId)]),
+      ...new Set([
+        ...(await excludedMovieIds(req.userId)),
+        ...watched.map((w) => w.movieId),
+      ]),
     ];
 
     const { data } = await recommenderClient.post("/recommend/personalized", {
@@ -136,9 +155,12 @@ async function movieOfTheDay(req, res) {
   const exclude = await excludedMovieIds(req.userId);
 
   try {
-    const { data } = await recommenderClient.get(`/movies/of-the-day/${recommenderUserId(req.userId)}`, {
-      params: { exclude: exclude.join(",") },
-    });
+    const { data } = await recommenderClient.get(
+      `/movies/of-the-day/${recommenderUserId(req.userId)}`,
+      {
+        params: { exclude: exclude.join(",") },
+      },
+    );
 
     let movieId = data.movieId;
     if (!movieId) {
@@ -202,11 +224,12 @@ async function fromWatchlist(req, res) {
   }
 }
 
-
 async function randomRecommendation(req, res) {
   const exclude = await excludedMovieIds(req.userId);
   try {
-    const { data } = await recommenderClient.post("/recommend/random", { exclude });
+    const { data } = await recommenderClient.post("/recommend/random", {
+      exclude,
+    });
     if (!data.movieId) return res.status(404).json({ error: "no movie found" });
     const [movie] = await fetchMoviesByIds([data.movieId]);
     res.json(movie);
@@ -215,4 +238,11 @@ async function randomRecommendation(req, res) {
   }
 }
 
-module.exports = { forYou, personalized, movieOfTheDay, moodPick, fromWatchlist, randomRecommendation };
+module.exports = {
+  forYou,
+  personalized,
+  movieOfTheDay,
+  moodPick,
+  fromWatchlist,
+  randomRecommendation,
+};

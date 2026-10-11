@@ -34,11 +34,7 @@ function isMissing(value) {
   if (typeof value === "string") {
     const trimmed = value.trim();
 
-    return (
-      trimmed === "" ||
-      trimmed === "N/A" ||
-      trimmed === "null"
-    );
+    return trimmed === "" || trimmed === "N/A" || trimmed === "null";
   }
 
   if (Array.isArray(value)) {
@@ -55,10 +51,7 @@ function isBrokenPoster(value) {
 
   const url = String(value).trim();
 
-  return (
-    /m\.media-amazon\.com/i.test(url) ||
-    /images-amazon\.com/i.test(url)
-  );
+  return /m\.media-amazon\.com/i.test(url) || /images-amazon\.com/i.test(url);
 }
 
 function extractYear(value) {
@@ -76,9 +69,7 @@ function extractYearFromTitle(title) {
     return null;
   }
 
-  const match = String(title).match(
-    /\((19|20)\d{2}\)\s*$/
-  );
+  const match = String(title).match(/\((19|20)\d{2}\)\s*$/);
 
   return match ? match[0].replace(/[()]/g, "") : null;
 }
@@ -109,9 +100,7 @@ function parseOmdbDate(value) {
     return null;
   }
 
-  const match = String(value).match(
-    /^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/
-  );
+  const match = String(value).match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
 
   if (!match) {
     return null;
@@ -180,13 +169,11 @@ async function tmdbGetWithRetry(url, config, retries = 2) {
       console.warn(
         `TMDB request to ${url} hit ${
           err.code || "a network error"
-        }, retrying (attempt ${attempt + 1}/${retries})...`
+        }, retrying (attempt ${attempt + 1}/${retries})...`,
       );
 
       // brief backoff before retrying a connection that just got reset
-      await new Promise((resolve) =>
-        setTimeout(resolve, 300 * (attempt + 1))
-      );
+      await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
     }
   }
 }
@@ -240,7 +227,7 @@ async function fetchTmdbMovie(tmdbId) {
           language: "en-US",
         },
         timeout: 10000,
-      }
+      },
     );
 
     if (!data || !data.id) {
@@ -254,7 +241,7 @@ async function fetchTmdbMovie(tmdbId) {
   } catch (err) {
     console.error(
       `TMDB details request failed for ${tmdbId}:`,
-      err.response?.status || err.message
+      err.response?.status || err.message,
     );
 
     // Only cache "not found" as a permanent null. A rate limit (429),
@@ -295,7 +282,7 @@ async function fetchTmdbCredits(tmdbId) {
           language: "en-US",
         },
         timeout: 10000,
-      }
+      },
     );
 
     if (!data) {
@@ -309,7 +296,7 @@ async function fetchTmdbCredits(tmdbId) {
   } catch (err) {
     console.error(
       `TMDB credits request failed for ${tmdbId}:`,
-      err.response?.status || err.message
+      err.response?.status || err.message,
     );
 
     if (err.response?.status === 404) {
@@ -320,11 +307,7 @@ async function fetchTmdbCredits(tmdbId) {
   }
 }
 
-async function fetchOmdbMovie(
-  imdbId,
-  title = null,
-  year = null
-) {
+async function fetchOmdbMovie(imdbId, title = null, year = null) {
   const apiKey = process.env.OMDB_API_KEY;
 
   if (!apiKey) {
@@ -336,9 +319,7 @@ async function fetchOmdbMovie(
 
   const cacheKey = imdbId
     ? `imdb:${String(imdbId).trim()}`
-    : `title:${String(cleanTitle || title || "").toLowerCase()}:${
-        year || ""
-      }`;
+    : `title:${String(cleanTitle || title || "").toLowerCase()}:${year || ""}`;
 
   if (omdbCache.has(cacheKey)) {
     return omdbCache.get(cacheKey);
@@ -368,29 +349,23 @@ async function fetchOmdbMovie(
     console.log(
       `OMDb API fallback request: ${
         cleanTitle || title || imdbId
-      } | IMDb: ${imdbId || "none"} | Year: ${
-        year || "none"
-      }`
+      } | IMDb: ${imdbId || "none"} | Year: ${year || "none"}`,
     );
 
-    const { data } = await axios.get(
-      "https://www.omdbapi.com/",
-      {
-        params,
-        timeout: 10000,
-      }
-    );
+    const { data } = await axios.get("https://www.omdbapi.com/", {
+      params,
+      timeout: 10000,
+    });
 
     if (!data || data.Response === "False") {
       console.log(
         `OMDb no result: ${
           cleanTitle || title || imdbId
-        } | ${data?.Error || "Unknown error"}`
+        } | ${data?.Error || "Unknown error"}`,
       );
 
       const quotaExhausted =
-        typeof data?.Error === "string" &&
-        /limit reached/i.test(data.Error);
+        typeof data?.Error === "string" && /limit reached/i.test(data.Error);
 
       if (!quotaExhausted) {
         omdbCache.set(cacheKey, null);
@@ -404,10 +379,8 @@ async function fetchOmdbMovie(
     return data;
   } catch (err) {
     console.error(
-      `OMDb request failed for ${
-        cleanTitle || title || imdbId
-      }:`,
-      err.response?.status || err.message
+      `OMDb request failed for ${cleanTitle || title || imdbId}:`,
+      err.response?.status || err.message,
     );
 
     // Don't cache: this is a network/timeout/rate-limit failure, not a
@@ -422,42 +395,27 @@ async function enrichMovie(movie, row) {
     return movie;
   }
 
-  const tmdbId =
-    row?.tmdb_id ||
-    movie.tmdbId ||
-    null;
+  const tmdbId = row?.tmdb_id || movie.tmdbId || null;
 
-  const imdbId =
-    row?.imdb_id ||
-    movie.imdbId ||
-    null;
+  const imdbId = row?.imdb_id || movie.imdbId || null;
 
-  const posterMissing =
-    isBrokenPoster(movie.posterPath);
+  const posterMissing = isBrokenPoster(movie.posterPath);
 
-  const overviewMissing =
-    isMissing(movie.overview);
+  const overviewMissing = isMissing(movie.overview);
 
-  const directorMissing =
-    isMissing(movie.director);
+  const directorMissing = isMissing(movie.director);
 
-  const runtimeMissing =
-    isMissing(movie.runtime);
+  const runtimeMissing = isMissing(movie.runtime);
 
-  const releaseDateMissing =
-    isMissing(movie.releaseDate);
+  const releaseDateMissing = isMissing(movie.releaseDate);
 
-  const genresMissing =
-    isMissing(movie.genres);
+  const genresMissing = isMissing(movie.genres);
 
-  const castMissing =
-    isMissing(movie.cast);
+  const castMissing = isMissing(movie.cast);
 
-  const countriesMissing =
-    isMissing(movie.countries);
+  const countriesMissing = isMissing(movie.countries);
 
-  const languagesMissing =
-    isMissing(movie.languages);
+  const languagesMissing = isMissing(movie.languages);
 
   const needsTmdb =
     posterMissing ||
@@ -493,91 +451,55 @@ async function enrichMovie(movie, row) {
     movie.overview = tmdb.overview;
   }
 
-  if (
-    isBrokenPoster(movie.posterPath) &&
-    tmdb?.poster_path
-  ) {
-    movie.posterPath = tmdbPosterUrl(
-      tmdb.poster_path
-    );
+  if (isBrokenPoster(movie.posterPath) && tmdb?.poster_path) {
+    movie.posterPath = tmdbPosterUrl(tmdb.poster_path);
   }
 
-  if (
-    isMissing(movie.runtime) &&
-    tmdb?.runtime
-  ) {
+  if (isMissing(movie.runtime) && tmdb?.runtime) {
     movie.runtime = Number(tmdb.runtime);
   }
 
-  if (
-    isMissing(movie.releaseDate) &&
-    tmdb?.release_date
-  ) {
+  if (isMissing(movie.releaseDate) && tmdb?.release_date) {
     movie.releaseDate = tmdb.release_date;
   }
 
-  if (
-    isMissing(movie.genres) &&
-    Array.isArray(tmdb?.genres)
-  ) {
-    const genres = tmdb.genres
-      .map((genre) => genre.name)
-      .filter(Boolean);
+  if (isMissing(movie.genres) && Array.isArray(tmdb?.genres)) {
+    const genres = tmdb.genres.map((genre) => genre.name).filter(Boolean);
 
     if (genres.length) {
       movie.genres = genres;
     }
   }
 
-  if (
-    isMissing(movie.countries) &&
-    Array.isArray(tmdb?.production_countries)
-  ) {
-    const countries =
-      tmdb.production_countries
-        .map((country) => country.name)
-        .filter(Boolean);
+  if (isMissing(movie.countries) && Array.isArray(tmdb?.production_countries)) {
+    const countries = tmdb.production_countries
+      .map((country) => country.name)
+      .filter(Boolean);
 
     if (countries.length) {
       movie.countries = countries;
     }
   }
 
-  if (
-    isMissing(movie.languages) &&
-    Array.isArray(tmdb?.spoken_languages)
-  ) {
-    const languages =
-      tmdb.spoken_languages
-        .map(
-          (language) =>
-            language.english_name ||
-            language.name
-        )
-        .filter(Boolean);
+  if (isMissing(movie.languages) && Array.isArray(tmdb?.spoken_languages)) {
+    const languages = tmdb.spoken_languages
+      .map((language) => language.english_name || language.name)
+      .filter(Boolean);
 
     if (languages.length) {
       movie.languages = languages;
     }
   }
 
-  if (
-    isMissing(movie.director) &&
-    Array.isArray(credits?.crew)
-  ) {
-    const director = credits.crew.find(
-      (person) => person.job === "Director"
-    );
+  if (isMissing(movie.director) && Array.isArray(credits?.crew)) {
+    const director = credits.crew.find((person) => person.job === "Director");
 
     if (director?.name) {
       movie.director = director.name;
     }
   }
 
-  if (
-    isMissing(movie.cast) &&
-    Array.isArray(credits?.cast)
-  ) {
+  if (isMissing(movie.cast) && Array.isArray(credits?.cast)) {
     const cast = credits.cast
       .slice(0, 10)
       .map((person) => person.name)
@@ -588,32 +510,23 @@ async function enrichMovie(movie, row) {
     }
   }
 
-  const stillMissingPoster =
-    isBrokenPoster(movie.posterPath);
+  const stillMissingPoster = isBrokenPoster(movie.posterPath);
 
-  const stillMissingOverview =
-    isMissing(movie.overview);
+  const stillMissingOverview = isMissing(movie.overview);
 
-  const stillMissingDirector =
-    isMissing(movie.director);
+  const stillMissingDirector = isMissing(movie.director);
 
-  const stillMissingRuntime =
-    isMissing(movie.runtime);
+  const stillMissingRuntime = isMissing(movie.runtime);
 
-  const stillMissingReleaseDate =
-    isMissing(movie.releaseDate);
+  const stillMissingReleaseDate = isMissing(movie.releaseDate);
 
-  const stillMissingGenres =
-    isMissing(movie.genres);
+  const stillMissingGenres = isMissing(movie.genres);
 
-  const stillMissingCast =
-    isMissing(movie.cast);
+  const stillMissingCast = isMissing(movie.cast);
 
-  const stillMissingCountries =
-    isMissing(movie.countries);
+  const stillMissingCountries = isMissing(movie.countries);
 
-  const stillMissingLanguages =
-    isMissing(movie.languages);
+  const stillMissingLanguages = isMissing(movie.languages);
 
   const needsOmdb =
     stillMissingPoster ||
@@ -635,11 +548,7 @@ async function enrichMovie(movie, row) {
     extractYear(movie.releaseDate) ||
     extractYear(row?.release_date);
 
-  const omdb = await fetchOmdbMovie(
-    imdbId,
-    movie.title,
-    year
-  );
+  const omdb = await fetchOmdbMovie(imdbId, movie.title, year);
 
   if (!omdb) {
     return movie;
@@ -653,19 +562,11 @@ async function enrichMovie(movie, row) {
     movie.posterPath = omdb.Poster;
   }
 
-  if (
-    isMissing(movie.overview) &&
-    omdb.Plot &&
-    omdb.Plot !== "N/A"
-  ) {
+  if (isMissing(movie.overview) && omdb.Plot && omdb.Plot !== "N/A") {
     movie.overview = omdb.Plot;
   }
 
-  if (
-    isMissing(movie.director) &&
-    omdb.Director &&
-    omdb.Director !== "N/A"
-  ) {
+  if (isMissing(movie.director) && omdb.Director && omdb.Director !== "N/A") {
     movie.director = omdb.Director;
   }
 
@@ -678,9 +579,7 @@ async function enrichMovie(movie, row) {
   }
 
   if (isMissing(movie.releaseDate)) {
-    const releaseDate = parseOmdbDate(
-      omdb.Released
-    );
+    const releaseDate = parseOmdbDate(omdb.Released);
 
     if (releaseDate) {
       movie.releaseDate = releaseDate;
@@ -704,9 +603,7 @@ async function enrichMovie(movie, row) {
   }
 
   if (isMissing(movie.countries)) {
-    const countries = parseCommaList(
-      omdb.Country
-    );
+    const countries = parseCommaList(omdb.Country);
 
     if (countries.length) {
       movie.countries = countries;
@@ -714,9 +611,7 @@ async function enrichMovie(movie, row) {
   }
 
   if (isMissing(movie.languages)) {
-    const languages = parseCommaList(
-      omdb.Language
-    );
+    const languages = parseCommaList(omdb.Language);
 
     if (languages.length) {
       movie.languages = languages;
@@ -759,7 +654,7 @@ async function fetchMoviesByIds(ids) {
       FROM movies
       WHERE movie_id IN (${placeholders})
     `,
-    ids
+    ids,
   );
 
   const movies = [];
@@ -772,25 +667,16 @@ async function fetchMoviesByIds(ids) {
     movies.push(movie);
   }
 
-  const byId = new Map(
-    movies.map((movie) => [
-      movie.id,
-      movie,
-    ])
-  );
+  const byId = new Map(movies.map((movie) => [movie.id, movie]));
 
-  return ids
-    .map((id) => byId.get(id))
-    .filter(Boolean);
+  return ids.map((id) => byId.get(id)).filter(Boolean);
 }
 
 async function topRated(req, res) {
   try {
-    const limit =
-      Number(req.query.limit || 20);
+    const limit = Number(req.query.limit || 20);
 
-    const minRatings =
-      Number(req.query.minRatings || 30);
+    const minRatings = Number(req.query.minRatings || 30);
 
     const [rows] = await pool.query(
       `
@@ -802,10 +688,7 @@ async function topRated(req, res) {
           avg_rating DESC
         LIMIT ?
       `,
-      [
-        minRatings,
-        limit,
-      ]
+      [minRatings, limit],
     );
 
     const movies = [];
@@ -823,16 +706,14 @@ async function topRated(req, res) {
     console.error("topRated error:", err);
 
     res.status(500).json({
-      error:
-        "failed to fetch top rated movies",
+      error: "failed to fetch top rated movies",
     });
   }
 }
 
 async function mostRated(req, res) {
   try {
-    const limit =
-      Number(req.query.limit || 20);
+    const limit = Number(req.query.limit || 20);
 
     const [rows] = await pool.query(
       `
@@ -843,7 +724,7 @@ async function mostRated(req, res) {
           num_ratings DESC
         LIMIT ?
       `,
-      [limit]
+      [limit],
     );
 
     const movies = [];
@@ -861,8 +742,7 @@ async function mostRated(req, res) {
     console.error("mostRated error:", err);
 
     res.status(500).json({
-      error:
-        "failed to fetch movies",
+      error: "failed to fetch movies",
     });
   }
 }
@@ -874,7 +754,7 @@ async function listGenres(req, res) {
         SELECT genres
         FROM movies
         WHERE genres IS NOT NULL
-      `
+      `,
     );
 
     const genres = new Set();
@@ -904,8 +784,7 @@ async function listGenres(req, res) {
     console.error("listGenres error:", err);
 
     res.status(500).json({
-      error:
-        "failed to fetch genres",
+      error: "failed to fetch genres",
     });
   }
 }
@@ -914,31 +793,22 @@ async function browse(req, res) {
   try {
     const genre = req.query.genre;
 
-    const sortColumn =
-      req.query.sort === "most"
-        ? "num_ratings"
-        : "avg_rating";
+    const sortColumn = req.query.sort === "most" ? "num_ratings" : "avg_rating";
 
     const pageSize = 24;
 
-    const page = Math.max(
-      Number(req.query.page || 1),
-      1
-    );
+    const page = Math.max(Number(req.query.page || 1), 1);
 
-    const offset =
-      (page - 1) * pageSize;
+    const offset = (page - 1) * pageSize;
 
     const params = [];
 
-    let where =
-      "WHERE num_ratings >= 15";
+    let where = "WHERE num_ratings >= 15";
 
     if (genre) {
       params.push(genre);
 
-      where +=
-        " AND JSON_CONTAINS(genres, JSON_QUOTE(?))";
+      where += " AND JSON_CONTAINS(genres, JSON_QUOTE(?))";
     }
 
     params.push(pageSize, offset);
@@ -953,7 +823,7 @@ async function browse(req, res) {
           ${sortColumn} DESC
         LIMIT ? OFFSET ?
       `,
-      params
+      params,
     );
 
     const movies = [];
@@ -971,16 +841,14 @@ async function browse(req, res) {
     console.error("browse error:", err);
 
     res.status(500).json({
-      error:
-        "failed to browse movies",
+      error: "failed to browse movies",
     });
   }
 }
 
 async function search(req, res) {
   try {
-    const q =
-      (req.query.q || "").trim();
+    const q = (req.query.q || "").trim();
 
     if (!q) {
       return res.json([]);
@@ -997,7 +865,7 @@ async function search(req, res) {
           num_ratings DESC
         LIMIT 40
       `,
-      [`%${q}%`]
+      [`%${q}%`],
     );
 
     if (req.userId) {
@@ -1022,46 +890,37 @@ async function search(req, res) {
     console.error("search error:", err);
 
     res.status(500).json({
-      error:
-        "search failed",
+      error: "search failed",
     });
   }
 }
 
 async function searchHistory(req, res) {
   try {
-    const history =
-      await SearchHistory.find({
-        user: req.userId,
+    const history = await SearchHistory.find({
+      user: req.userId,
+    })
+      .sort({
+        createdAt: -1,
       })
-        .sort({
-          createdAt: -1,
-        })
-        .limit(15);
+      .limit(15);
 
     res.json(
       history.map((h) => ({
         query: h.query,
         at: h.createdAt,
-      }))
+      })),
     );
   } catch (err) {
-    console.error(
-      "searchHistory error:",
-      err
-    );
+    console.error("searchHistory error:", err);
 
     res.status(500).json({
-      error:
-        "failed to fetch search history",
+      error: "failed to fetch search history",
     });
   }
 }
 
-async function clearSearchHistory(
-  req,
-  res
-) {
+async function clearSearchHistory(req, res) {
   try {
     await SearchHistory.deleteMany({
       user: req.userId,
@@ -1069,31 +928,24 @@ async function clearSearchHistory(
 
     res.json({
       ok: true,
-      message:
-        "Search history cleared",
+      message: "Search history cleared",
     });
   } catch (err) {
-    console.error(
-      "clearSearchHistory error:",
-      err
-    );
+    console.error("clearSearchHistory error:", err);
 
     res.status(500).json({
-      error:
-        "failed to clear search history",
+      error: "failed to clear search history",
     });
   }
 }
 
 async function getMovie(req, res) {
   try {
-    const movieId =
-      Number(req.params.id);
+    const movieId = Number(req.params.id);
 
     if (!Number.isInteger(movieId)) {
       return res.status(400).json({
-        error:
-          "invalid movie id",
+        error: "invalid movie id",
       });
     }
 
@@ -1103,7 +955,7 @@ async function getMovie(req, res) {
         FROM movies
         WHERE movie_id = ?
       `,
-      [movieId]
+      [movieId],
     );
 
     if (!rows.length) {
@@ -1114,18 +966,11 @@ async function getMovie(req, res) {
 
     const movieRow = rows[0];
 
-    const movie =
-      mapMovieRow(movieRow);
+    const movie = mapMovieRow(movieRow);
 
-    await enrichMovie(
-      movie,
-      movieRow
-    );
+    await enrichMovie(movie, movieRow);
 
-    const [
-      liveRatings,
-      rewatchDocs,
-    ] = await Promise.all([
+    const [liveRatings, rewatchDocs] = await Promise.all([
       Rating.find({
         movieId,
       }),
@@ -1139,41 +984,21 @@ async function getMovie(req, res) {
 
     if (liveRatings.length) {
       const liveAvg =
-        liveRatings.reduce(
-          (sum, r) =>
-            sum + r.value,
-          0
-        ) /
-        liveRatings.length;
+        liveRatings.reduce((sum, r) => sum + r.value, 0) / liveRatings.length;
 
-      movie.communityAvgRating =
-        Math.round(
-          liveAvg * 100
-        ) / 100;
+      movie.communityAvgRating = Math.round(liveAvg * 100) / 100;
 
-      movie.communityNumRatings =
-        liveRatings.length;
+      movie.communityNumRatings = liveRatings.length;
     }
 
     movie.rewatch = {
-      watcherCount:
-        rewatchDocs.length,
+      watcherCount: rewatchDocs.length,
 
-      medianRewatches:
-        median(
-          rewatchDocs.map(
-            (r) => r.count
-          )
-        ),
+      medianRewatches: median(rewatchDocs.map((r) => r.count)),
     };
 
     if (req.userId) {
-      const [
-        myRating,
-        myReview,
-        myWatched,
-        myRewatch,
-      ] = await Promise.all([
+      const [myRating, myReview, myWatched, myRewatch] = await Promise.all([
         Rating.findOne({
           user: req.userId,
           movieId,
@@ -1192,109 +1017,63 @@ async function getMovie(req, res) {
         }),
       ]);
 
-      movie.myRating =
-        myRating?.value ||
-        null;
+      movie.myRating = myRating?.value || null;
 
-      movie.myReview =
-        myReview?.text ||
-        null;
+      movie.myReview = myReview?.text || null;
 
-      movie.watched =
-        Boolean(myWatched);
+      movie.watched = Boolean(myWatched);
 
-      movie.myRewatchCount =
-        myRewatch?.count ||
-        0;
+      movie.myRewatchCount = myRewatch?.count || 0;
     }
 
     res.json(movie);
   } catch (err) {
-    console.error(
-      "getMovie error:",
-      err
-    );
+    console.error("getMovie error:", err);
 
     res.status(500).json({
-      error:
-        "failed to fetch movie",
+      error: "failed to fetch movie",
     });
   }
 }
 
-async function similarMovies(
-  req,
-  res
-) {
-  const movieId =
-    Number(req.params.id);
+async function similarMovies(req, res) {
+  const movieId = Number(req.params.id);
 
-  const limit =
-    Number(
-      req.query.limit || 3
-    );
+  const limit = Number(req.query.limit || 3);
 
   try {
-    const { data } =
-      await recommenderClient.get(
-        `/movies/${movieId}/similar`,
-        {
-          params: {
-            limit,
-          },
-        }
-      );
+    const { data } = await recommenderClient.get(`/movies/${movieId}/similar`, {
+      params: {
+        limit,
+      },
+    });
 
-    if (
-      !Array.isArray(data) ||
-      data.error
-    ) {
+    if (!Array.isArray(data) || data.error) {
       return res.json([]);
     }
 
-    const movies =
-      await fetchMoviesByIds(
-        data.map(
-          (d) => d.movieId
-        )
-      );
+    const movies = await fetchMoviesByIds(data.map((d) => d.movieId));
 
-    const withScore =
-      movies.map((movie) => {
-        const match =
-          data.find(
-            (d) =>
-              d.movieId ===
-              movie.id
-          );
+    const withScore = movies.map((movie) => {
+      const match = data.find((d) => d.movieId === movie.id);
 
-        return {
-          ...movie,
-          similarity:
-            match
-              ? match.similarity
-              : null,
-        };
-      });
+      return {
+        ...movie,
+        similarity: match ? match.similarity : null,
+      };
+    });
 
     res.json(withScore);
   } catch (err) {
-    console.error(
-      "similarMovies error:",
-      err.message
-    );
+    console.error("similarMovies error:", err.message);
 
     // Recommender failure should not break the movie page.
     res.json([]);
   }
 }
 
-async function watchProviders(
-  req,
-  res
-) {
-  const movieId =
-    Number(req.params.id);
+async function watchProviders(req, res) {
+  const movieId = Number(req.params.id);
 
   const region = (
     req.query.region ||
@@ -1303,44 +1082,35 @@ async function watchProviders(
   ).toUpperCase();
 
   try {
-    const [rows] =
-      await pool.query(
-        `
+    const [rows] = await pool.query(
+      `
           SELECT tmdb_id
           FROM movies
           WHERE movie_id = ?
         `,
-        [movieId]
-      );
+      [movieId],
+    );
 
-    const tmdbId =
-      rows[0]?.tmdb_id;
+    const tmdbId = rows[0]?.tmdb_id;
 
-    if (
-      !tmdbId ||
-      !process.env.TMDB_API_KEY
-    ) {
+    if (!tmdbId || !process.env.TMDB_API_KEY) {
       return res.json({
         region,
         providers: [],
       });
     }
 
-    const { data } =
-      await tmdbGetWithRetry(
-        `https://api.themoviedb.org/3/movie/${tmdbId}/watch/providers`,
-        {
-          params: {
-            api_key:
-              process.env.TMDB_API_KEY,
-          },
-          timeout: 8000,
-        }
-      );
+    const { data } = await tmdbGetWithRetry(
+      `https://api.themoviedb.org/3/movie/${tmdbId}/watch/providers`,
+      {
+        params: {
+          api_key: process.env.TMDB_API_KEY,
+        },
+        timeout: 8000,
+      },
+    );
 
-    const r =
-      data.results?.[region] ||
-      {};
+    const r = data.results?.[region] || {};
 
     const providers = [
       ...(r.flatrate || []),
@@ -1350,69 +1120,40 @@ async function watchProviders(
 
     const seen = new Set();
 
-    const unique =
-      providers.filter(
-        (p) => {
-          if (
-            seen.has(
-              p.provider_id
-            )
-          ) {
-            return false;
-          }
+    const unique = providers.filter((p) => {
+      if (seen.has(p.provider_id)) {
+        return false;
+      }
 
-          seen.add(
-            p.provider_id
-          );
+      seen.add(p.provider_id);
 
-          return true;
-        }
-      );
+      return true;
+    });
 
     res.json({
       region,
-      link:
-        r.link || null,
-      providers:
-        unique.map(
-          (p) => ({
-            id:
-              p.provider_id,
-            name:
-              p.provider_name,
-            logoPath:
-              p.logo_path,
-            type:
-              (
-                r.flatrate ||
-                []
-              ).some(
-                (x) =>
-                  x.provider_id ===
-                  p.provider_id
-              )
-                ? "stream"
-                : "rent/buy",
-          })
-        ),
+      link: r.link || null,
+      providers: unique.map((p) => ({
+        id: p.provider_id,
+        name: p.provider_name,
+        logoPath: p.logo_path,
+        type: (r.flatrate || []).some((x) => x.provider_id === p.provider_id)
+          ? "stream"
+          : "rent/buy",
+      })),
     });
   } catch (err) {
-    console.error(
-      "watchProviders error:",
-      err
-    );
+    console.error("watchProviders error:", err);
 
     res.status(502).json({
-      error:
-        "tmdb unavailable",
+      error: "tmdb unavailable",
     });
   }
 }
 
 async function omdbPoster(req, res) {
   try {
-    const movieId =
-      Number(req.params.id);
+    const movieId = Number(req.params.id);
 
     if (!Number.isInteger(movieId)) {
       return res.status(400).json({
@@ -1422,9 +1163,8 @@ async function omdbPoster(req, res) {
       });
     }
 
-    const [rows] =
-      await pool.query(
-        `
+    const [rows] = await pool.query(
+      `
           SELECT
             tmdb_id,
             imdb_id,
@@ -1441,8 +1181,8 @@ async function omdbPoster(req, res) {
           FROM movies
           WHERE movie_id = ?
         `,
-        [movieId]
-      );
+      [movieId],
+    );
 
     if (!rows.length) {
       return res.status(404).json({
@@ -1454,38 +1194,21 @@ async function omdbPoster(req, res) {
 
     const row = rows[0];
 
-    const movie =
-      mapMovieRow(row);
+    const movie = mapMovieRow(row);
 
-    await enrichMovie(
-      movie,
-      row
-    );
+    await enrichMovie(movie, row);
 
     let source = "none";
 
     if (!isMissing(movie.posterPath)) {
-      if (
-        !isBrokenPoster(row.poster_path)
-      ) {
+      if (!isBrokenPoster(row.poster_path)) {
         source = "tmdb";
-      } else if (
-        row.tmdb_id &&
-        tmdbDetailsCache.has(
-          String(row.tmdb_id)
-        )
-      ) {
-        const tmdb =
-          tmdbDetailsCache.get(
-            String(row.tmdb_id)
-          );
+      } else if (row.tmdb_id && tmdbDetailsCache.has(String(row.tmdb_id))) {
+        const tmdb = tmdbDetailsCache.get(String(row.tmdb_id));
 
         if (
           tmdb?.poster_path &&
-          movie.posterPath ===
-            tmdbPosterUrl(
-              tmdb.poster_path
-            )
+          movie.posterPath === tmdbPosterUrl(tmdb.poster_path)
         ) {
           source = "tmdb";
         } else {
@@ -1497,19 +1220,12 @@ async function omdbPoster(req, res) {
     }
 
     res.json({
-      poster:
-        movie.posterPath ||
-        null,
-      overview:
-        movie.overview ||
-        null,
+      poster: movie.posterPath || null,
+      overview: movie.overview || null,
       source,
     });
   } catch (err) {
-    console.error(
-      "omdbPoster error:",
-      err
-    );
+    console.error("omdbPoster error:", err);
 
     res.status(500).json({
       poster: null,
@@ -1520,131 +1236,94 @@ async function omdbPoster(req, res) {
 }
 
 async function trailer(req, res) {
-  const movieId =
-    Number(req.params.id);
+  const movieId = Number(req.params.id);
 
   try {
-    const [rows] =
-      await pool.query(
-        `
+    const [rows] = await pool.query(
+      `
           SELECT tmdb_id
           FROM movies
           WHERE movie_id = ?
         `,
-        [movieId]
-      );
+      [movieId],
+    );
 
-    const tmdbId =
-      rows[0]?.tmdb_id;
+    const tmdbId = rows[0]?.tmdb_id;
 
-    if (
-      !tmdbId ||
-      !process.env.TMDB_API_KEY
-    ) {
+    if (!tmdbId || !process.env.TMDB_API_KEY) {
       return res.json({
         key: null,
         site: null,
       });
     }
 
-    const { data } =
-      await tmdbGetWithRetry(
-        `https://api.themoviedb.org/3/movie/${tmdbId}/videos`,
-        {
-          params: {
-            api_key:
-              process.env.TMDB_API_KEY,
-          },
-          timeout: 8000,
-        }
-      );
+    const { data } = await tmdbGetWithRetry(
+      `https://api.themoviedb.org/3/movie/${tmdbId}/videos`,
+      {
+        params: {
+          api_key: process.env.TMDB_API_KEY,
+        },
+        timeout: 8000,
+      },
+    );
 
-    const trailerVideo =
-      (data.results || [])
-        .find(
-          (video) =>
-            video.type ===
-              "Trailer" &&
-            video.site ===
-              "YouTube"
-        );
+    const trailerVideo = (data.results || []).find(
+      (video) => video.type === "Trailer" && video.site === "YouTube",
+    );
 
     res.json(
       trailerVideo
         ? {
-            key:
-              trailerVideo.key,
-            site:
-              "youtube",
+            key: trailerVideo.key,
+            site: "youtube",
           }
         : {
             key: null,
             site: null,
-          }
+          },
     );
   } catch (err) {
-    console.error(
-      "trailer error:",
-      err
-    );
+    console.error("trailer error:", err);
 
     res.status(502).json({
-      error:
-        "tmdb unavailable",
+      error: "tmdb unavailable",
     });
   }
 }
 
-async function rateMovie(
-  req,
-  res
-) {
-  const movieId =
-    Number(req.params.id);
+async function rateMovie(req, res) {
+  const movieId = Number(req.params.id);
 
-  const { value } =
-    req.body;
+  const { value } = req.body;
 
-  if (
-    value === undefined ||
-    value === null ||
-    value < 0.5 ||
-    value > 5
-  ) {
+  if (value === undefined || value === null || value < 0.5 || value > 5) {
     return res.status(400).json({
-      error:
-        "rating must be 0.5-5",
+      error: "rating must be 0.5-5",
     });
   }
 
-  const rating =
-    await Rating.findOneAndUpdate(
-      {
-        user: req.userId,
-        movieId,
-      },
-      {
-        value,
-      },
-      {
-        upsert: true,
-        new: true,
-      }
-    );
+  const rating = await Rating.findOneAndUpdate(
+    {
+      user: req.userId,
+      movieId,
+    },
+    {
+      value,
+    },
+    {
+      upsert: true,
+      new: true,
+    },
+  );
 
   res.json({
     movieId,
-    value:
-      rating.value,
+    value: rating.value,
   });
 }
 
-async function markWatched(
-  req,
-  res
-) {
-  const movieId =
-    Number(req.params.id);
+async function markWatched(req, res) {
+  const movieId = Number(req.params.id);
 
   await WatchedEntry.findOneAndUpdate(
     {
@@ -1652,12 +1331,11 @@ async function markWatched(
       movieId,
     },
     {
-      watchedAt:
-        new Date(),
+      watchedAt: new Date(),
     },
     {
       upsert: true,
-    }
+    },
   );
 
   res.json({
@@ -1666,174 +1344,116 @@ async function markWatched(
   });
 }
 
-async function incrementRewatch(
-  req,
-  res
-) {
-  const movieId =
-    Number(req.params.id);
+async function incrementRewatch(req, res) {
+  const movieId = Number(req.params.id);
 
-  const doc =
-    await RewatchCount.findOneAndUpdate(
+  const doc = await RewatchCount.findOneAndUpdate(
+    {
+      user: req.userId,
+      movieId,
+    },
+    {
+      $inc: {
+        count: 1,
+      },
+    },
+    {
+      upsert: true,
+      new: true,
+    },
+  );
+
+  res.json({
+    movieId,
+    count: doc.count,
+  });
+}
+
+async function listReviews(req, res) {
+  const movieId = Number(req.params.id);
+
+  try {
+    const reviews = await Review.find({
+      movieId,
+    })
+      .sort({
+        createdAt: -1,
+      })
+      .limit(50)
+      .populate("user", "name avatar");
+
+    res.json(
+      reviews.map((review) => ({
+        id: review._id,
+        text: review.text,
+        rating: review.rating,
+        createdAt: review.createdAt,
+        user: {
+          id: review.user?._id,
+          name: review.user?.name,
+          avatar: review.user?.avatar,
+        },
+      })),
+    );
+  } catch (err) {
+    console.error("listReviews error:", err);
+
+    res.status(500).json({
+      error: "failed to fetch reviews",
+    });
+  }
+}
+
+async function writeReview(req, res) {
+  const movieId = Number(req.params.id);
+
+  const { text, rating } = req.body;
+
+  if (!text || !text.trim()) {
+    return res.status(400).json({
+      error: "text is required",
+    });
+  }
+
+  try {
+    const review = await Review.findOneAndUpdate(
       {
         user: req.userId,
         movieId,
       },
       {
-        $inc: {
-          count: 1,
-        },
+        text: text.trim(),
+        rating,
       },
       {
         upsert: true,
         new: true,
-      }
+      },
     );
-
-  res.json({
-    movieId,
-    count:
-      doc.count,
-  });
-}
-
-async function listReviews(
-  req,
-  res
-) {
-  const movieId =
-    Number(req.params.id);
-
-  try {
-    const reviews =
-      await Review.find({
-        movieId,
-      })
-        .sort({
-          createdAt: -1,
-        })
-        .limit(50)
-        .populate(
-          "user",
-          "name avatar"
-        );
-
-    res.json(
-      reviews.map(
-        (review) => ({
-          id:
-            review._id,
-          text:
-            review.text,
-          rating:
-            review.rating,
-          createdAt:
-            review.createdAt,
-          user: {
-            id:
-              review.user?._id,
-            name:
-              review.user?.name,
-            avatar:
-              review.user?.avatar,
-          },
-        })
-      )
-    );
-  } catch (err) {
-    console.error(
-      "listReviews error:",
-      err
-    );
-
-    res.status(500).json({
-      error:
-        "failed to fetch reviews",
-    });
-  }
-}
-
-async function writeReview(
-  req,
-  res
-) {
-  const movieId =
-    Number(req.params.id);
-
-  const {
-    text,
-    rating,
-  } = req.body;
-
-  if (
-    !text ||
-    !text.trim()
-  ) {
-    return res.status(400).json({
-      error:
-        "text is required",
-    });
-  }
-
-  try {
-    const review =
-      await Review.findOneAndUpdate(
-        {
-          user: req.userId,
-          movieId,
-        },
-        {
-          text:
-            text.trim(),
-          rating,
-        },
-        {
-          upsert: true,
-          new: true,
-        }
-      );
 
     res.json(review);
   } catch (err) {
-    console.error(
-      "writeReview error:",
-      err
-    );
+    console.error("writeReview error:", err);
 
     res.status(500).json({
-      error:
-        "failed to write review",
+      error: "failed to write review",
     });
   }
 }
 
-async function whyRecommended(
-  req,
-  res
-) {
-  const movieId =
-    Number(req.params.id);
+async function whyRecommended(req, res) {
+  const movieId = Number(req.params.id);
 
   try {
-    const { data } =
-      await recommenderClient.get(
-        `/movies/${movieId}/why`,
-        {
-          params: {
-            user_id:
-              recommenderUserId(
-                req.userId
-              ),
-          },
-        }
-      );
+    const { data } = await recommenderClient.get(`/movies/${movieId}/why`, {
+      params: {
+        user_id: recommenderUserId(req.userId),
+      },
+    });
 
     res.json(data);
   } catch (err) {
-    console.error(
-      "whyRecommended error:",
-      err.message
-    );
+    console.error("whyRecommended error:", err.message);
 
     res.json({
       reasons: [],

@@ -9,8 +9,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "recommender-se
 from recommender import parse_names, get_top_cast, get_director
 
 DATA_PATH = os.environ.get("ML_PATH", "../recommender-service/data/ml-latest-small/")
-TMDB_MOVIES_PATH = os.environ.get("TMDB_MOVIES_PATH", "../recommender-service/data/tmdb_5000_movies.csv")
-TMDB_CREDITS_PATH = os.environ.get("TMDB_CREDITS_PATH", "../recommender-service/data/tmdb_5000_credits.csv")
+TMDB_MOVIES_PATH = os.environ.get(
+    "TMDB_MOVIES_PATH", "../recommender-service/data/tmdb_5000_movies.csv"
+)
+TMDB_CREDITS_PATH = os.environ.get(
+    "TMDB_CREDITS_PATH", "../recommender-service/data/tmdb_5000_credits.csv"
+)
 MYSQL_HOST = os.environ.get("MYSQL_HOST", "localhost")
 MYSQL_PORT = int(os.environ.get("MYSQL_PORT", "3306"))
 MYSQL_USER = os.environ.get("MYSQL_USER", "root")
@@ -27,8 +31,12 @@ def load():
     stats.columns = ["movieId", "avg_rating", "num_ratings"]
 
     tmdb_movies = pd.read_csv(TMDB_MOVIES_PATH)
-    tmdb_credits = pd.read_csv(TMDB_CREDITS_PATH).drop(columns=["title"], errors="ignore")
-    tmdb = tmdb_movies.merge(tmdb_credits, left_on="id", right_on="movie_id", how="inner")
+    tmdb_credits = pd.read_csv(TMDB_CREDITS_PATH).drop(
+        columns=["title"], errors="ignore"
+    )
+    tmdb = tmdb_movies.merge(
+        tmdb_credits, left_on="id", right_on="movie_id", how="inner"
+    )
 
     tmdb["id"] = pd.to_numeric(tmdb["id"], errors="coerce")
     links["tmdbId"] = pd.to_numeric(links["tmdbId"], errors="coerce")
@@ -37,8 +45,15 @@ def load():
     tmdb = tmdb.dropna(subset=["id"]).copy()
     tmdb["id"] = tmdb["id"].astype(int)
 
-    merged = tmdb.merge(links_valid[["movieId", "tmdbId", "imdbId"]], left_on="id", right_on="tmdbId", how="inner")
-    merged = merged.drop_duplicates(subset=["movieId"], keep="first").set_index("movieId")
+    merged = tmdb.merge(
+        links_valid[["movieId", "tmdbId", "imdbId"]],
+        left_on="id",
+        right_on="tmdbId",
+        how="inner",
+    )
+    merged = merged.drop_duplicates(subset=["movieId"], keep="first").set_index(
+        "movieId"
+    )
 
     rows = []
     all_movie_ids = set(movies["movieId"]).union(set(merged.index))
@@ -49,36 +64,63 @@ def load():
         ml_genres = ml_row.iloc[0]["genres"].split("|") if not ml_row.empty else []
 
         stat_row = stats[stats["movieId"] == movie_id]
-        avg_rating = round(float(stat_row.iloc[0]["avg_rating"]), 2) if not stat_row.empty else None
+        avg_rating = (
+            round(float(stat_row.iloc[0]["avg_rating"]), 2)
+            if not stat_row.empty
+            else None
+        )
         num_ratings = int(stat_row.iloc[0]["num_ratings"]) if not stat_row.empty else 0
 
         if movie_id in merged.index:
             r = merged.loc[movie_id]
             imdb_id = f"tt{int(r['imdbId']):07d}" if pd.notna(r.get("imdbId")) else None
-            rows.append((
-                int(movie_id),
-                int(r["id"]) if pd.notna(r.get("id")) else None,
-                imdb_id,
-                r.get("title") or ml_title,
-                r.get("tagline") if pd.notna(r.get("tagline")) else None,
-                r.get("overview") if pd.notna(r.get("overview")) else None,
-                int(r["runtime"]) if pd.notna(r.get("runtime")) else None,
-                r.get("release_date") if pd.notna(r.get("release_date")) else None,
-                parse_names(r.get("genres")) or ml_genres,
-                get_director(r.get("crew")),
-                get_top_cast(r.get("cast"), 5),
-                parse_names(r.get("production_countries")),
-                parse_names(r.get("spoken_languages")),
-                r.get("poster_path") if pd.notna(r.get("poster_path")) else None,
-                avg_rating,
-                num_ratings,
-                float(r["vote_average"]) if pd.notna(r.get("vote_average")) else None,
-            ))
+            rows.append(
+                (
+                    int(movie_id),
+                    int(r["id"]) if pd.notna(r.get("id")) else None,
+                    imdb_id,
+                    r.get("title") or ml_title,
+                    r.get("tagline") if pd.notna(r.get("tagline")) else None,
+                    r.get("overview") if pd.notna(r.get("overview")) else None,
+                    int(r["runtime"]) if pd.notna(r.get("runtime")) else None,
+                    r.get("release_date") if pd.notna(r.get("release_date")) else None,
+                    parse_names(r.get("genres")) or ml_genres,
+                    get_director(r.get("crew")),
+                    get_top_cast(r.get("cast"), 5),
+                    parse_names(r.get("production_countries")),
+                    parse_names(r.get("spoken_languages")),
+                    r.get("poster_path") if pd.notna(r.get("poster_path")) else None,
+                    avg_rating,
+                    num_ratings,
+                    (
+                        float(r["vote_average"])
+                        if pd.notna(r.get("vote_average"))
+                        else None
+                    ),
+                )
+            )
         else:
-            rows.append((
-                int(movie_id), None, None, ml_title, None, None, None, None,
-                ml_genres, None, [], [], [], None, avg_rating, num_ratings, None,
-            ))
+            rows.append(
+                (
+                    int(movie_id),
+                    None,
+                    None,
+                    ml_title,
+                    None,
+                    None,
+                    None,
+                    None,
+                    ml_genres,
+                    None,
+                    [],
+                    [],
+                    [],
+                    None,
+                    avg_rating,
+                    num_ratings,
+                    None,
+                )
+            )
 
     return rows
 
@@ -130,6 +172,7 @@ def main():
     cur.close()
     conn.close()
     print(f"Imported {len(rows)} movies into MySQL.")
+
 
 if __name__ == "__main__":
     main()

@@ -6,7 +6,7 @@ const ratingSchema = new mongoose.Schema(
     movieId: { type: Number, required: true },
     value: { type: Number, min: 0.5, max: 5, required: true },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 ratingSchema.index({ user: 1, movieId: 1 }, { unique: true });

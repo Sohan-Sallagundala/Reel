@@ -8,7 +8,11 @@ export default function RatingStars({ value, onChange }) {
         <span
           key={s}
           onClick={() => onChange(s)}
-          style={{ cursor: "pointer", fontSize: 22, color: s <= value ? "var(--pink)" : "var(--muted)" }}
+          style={{
+            cursor: "pointer",
+            fontSize: 22,
+            color: s <= value ? "var(--pink)" : "var(--muted)",
+          }}
         >
           ★
         </span>

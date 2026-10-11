@@ -17,7 +17,7 @@ app.use(
   cors({
     origin: process.env.FRONTEND_URL || "http://localhost:5173",
     credentials: true,
-  })
+  }),
 );
 app.use(express.json());
 
@@ -40,8 +40,8 @@ const PORT = process.env.PORT || 4000;
 connectMongo()
   .then(() => {
     app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Backend listening on port ${PORT}`);
-});
+      console.log(`Backend listening on port ${PORT}`);
+    });
     scheduleDailyPickJob();
     scheduleRecommenderRetrain();
   })

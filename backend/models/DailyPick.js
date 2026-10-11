@@ -6,7 +6,7 @@ const dailyPickSchema = new mongoose.Schema(
     date: { type: String, required: true },
     movieId: { type: Number, required: true },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 dailyPickSchema.index({ user: 1, date: 1 }, { unique: true });

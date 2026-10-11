@@ -52,15 +52,18 @@ async function searchUsers(req, res) {
       name: u.name,
       username: u.username,
       avatar: u.avatar,
-      isFollowing: req.userId ? u.followers.map(String).includes(req.userId) : false,
+      isFollowing: req.userId
+        ? u.followers.map(String).includes(req.userId)
+        : false,
       requestPending: pendingSet.has(String(u._id)),
-    }))
+    })),
   );
 }
 
 async function sendFollowRequest(req, res) {
   const to = req.params.id;
-  if (to === req.userId) return res.status(400).json({ error: "cannot follow yourself" });
+  if (to === req.userId)
+    return res.status(400).json({ error: "cannot follow yourself" });
 
   const target = await User.findById(to);
   if (!target) return res.status(404).json({ error: "not found" });
@@ -72,7 +75,7 @@ async function sendFollowRequest(req, res) {
   const request = await FollowRequest.findOneAndUpdate(
     { from: req.userId, to },
     { status: "pending" },
-    { upsert: true, new: true }
+    { upsert: true, new: true },
   );
   res.status(201).json({ status: request.status });
 }
@@ -84,8 +87,12 @@ async function respondFollowRequest(req, res) {
   }
 
   if (req.body.accept) {
-    await User.findByIdAndUpdate(request.from, { $addToSet: { following: request.to } });
-    await User.findByIdAndUpdate(request.to, { $addToSet: { followers: request.from } });
+    await User.findByIdAndUpdate(request.from, {
+      $addToSet: { following: request.to },
+    });
+    await User.findByIdAndUpdate(request.to, {
+      $addToSet: { followers: request.from },
+    });
     request.status = "accepted";
   } else {
     request.status = "declined";
@@ -95,35 +102,67 @@ async function respondFollowRequest(req, res) {
 }
 
 async function listIncomingRequests(req, res) {
-  const requests = await FollowRequest.find({ to: req.userId, status: "pending" })
+  const requests = await FollowRequest.find({
+    to: req.userId,
+    status: "pending",
+  })
     .populate("from", "name username avatar")
     .sort({ createdAt: -1 });
 
   res.json(
     requests.map((r) => ({
       id: r._id,
-      from: { id: r.from._id, name: r.from.name, username: r.from.username, avatar: r.from.avatar },
-    }))
+      from: {
+        id: r.from._id,
+        name: r.from.name,
+        username: r.from.username,
+        avatar: r.from.avatar,
+      },
+    })),
   );
 }
 
 async function unfollow(req, res) {
-  await User.findByIdAndUpdate(req.userId, { $pull: { following: req.params.id } });
-  await User.findByIdAndUpdate(req.params.id, { $pull: { followers: req.userId } });
+  await User.findByIdAndUpdate(req.userId, {
+    $pull: { following: req.params.id },
+  });
+  await User.findByIdAndUpdate(req.params.id, {
+    $pull: { followers: req.userId },
+  });
   await FollowRequest.deleteOne({ from: req.userId, to: req.params.id });
   res.json({ following: false });
 }
 
 async function listFollowers(req, res) {
-  const user = await User.findById(req.params.id).populate("followers", "name username avatar");
+  const user = await User.findById(req.params.id).populate(
+    "followers",
+    "name username avatar",
+  );
   if (!user) return res.status(404).json({ error: "not found" });
-  res.json(user.followers.map((f) => ({ id: f._id, name: f.name, username: f.username, avatar: f.avatar })));
+  res.json(
+    user.followers.map((f) => ({
+      id: f._id,
+      name: f.name,
+      username: f.username,
+      avatar: f.avatar,
+    })),
+  );
 }
 
 async function listFollowing(req, res) {
-  const user = await User.findById(req.params.id).populate("following", "name username avatar");
+  const user = await User.findById(req.params.id).populate(
+    "following",
+    "name username avatar",
+  );
   if (!user) return res.status(404).json({ error: "not found" });
-  res.json(user.following.map((f) => ({ id: f._id, name: f.name, username: f.username, avatar: f.avatar })));
+  res.json(
+    user.following.map((f) => ({
+      id: f._id,
+      name: f.name,
+      username: f.username,
+      avatar: f.avatar,
+    })),
+  );
 }
 
 async function watchedByUser(req, res) {
@@ -134,14 +173,20 @@ async function watchedByUser(req, res) {
   if (!target) return res.status(404).json({ error: "not found" });
 
   const isSelf = viewerId === targetId;
-  const isFollower = viewerId && target.followers.map(String).includes(String(viewerId));
+  const isFollower =
+    viewerId && target.followers.map(String).includes(String(viewerId));
 
   if (!isSelf && !isFollower) {
     return res.status(403).json({ error: "only followers can see this" });
   }
 
-  const watched = await WatchedEntry.find({ user: targetId }).sort({ watchedAt: -1 }).limit(100);
-  const ratings = await Rating.find({ user: targetId, movieId: { $in: watched.map((w) => w.movieId) } });
+  const watched = await WatchedEntry.find({ user: targetId })
+    .sort({ watchedAt: -1 })
+    .limit(100);
+  const ratings = await Rating.find({
+    user: targetId,
+    movieId: { $in: watched.map((w) => w.movieId) },
+  });
   const ratingByMovie = new Map(ratings.map((r) => [r.movieId, r.value]));
 
   const movies = await fetchMoviesByIds(watched.map((w) => w.movieId));
@@ -150,7 +195,7 @@ async function watchedByUser(req, res) {
       ...m,
       watchedAt: watched.find((w) => w.movieId === m.id)?.watchedAt,
       rating: ratingByMovie.get(m.id) || null,
-    }))
+    })),
   );
 }
 
@@ -182,12 +227,20 @@ async function updateProfile(req, res) {
     if (!/^[a-z0-9_]{3,20}$/.test(clean)) {
       return res.status(400).json({ error: "invalid username format" });
     }
-    const existing = await User.findOne({ username: clean, _id: { $ne: req.userId } });
-    if (existing) return res.status(409).json({ error: "username already taken" });
+    const existing = await User.findOne({
+      username: clean,
+      _id: { $ne: req.userId },
+    });
+    if (existing)
+      return res.status(409).json({ error: "username already taken" });
     update.username = clean;
   }
 
-  const user = await User.findByIdAndUpdate(req.userId, { $set: update }, { new: true });
+  const user = await User.findByIdAndUpdate(
+    req.userId,
+    { $set: update },
+    { new: true },
+  );
   res.json(publicUser(user));
 }
 

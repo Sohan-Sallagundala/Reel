@@ -106,9 +106,7 @@ export default function MovieDetail() {
 
         if (cancelled) return;
 
-        const movies = Array.isArray(r.data)
-          ? r.data.slice(0, 3)
-          : [];
+        const movies = Array.isArray(r.data) ? r.data.slice(0, 3) : [];
 
         if (movies.length === 0) {
           retryTimer = setTimeout(fetchSimilar, 3000);
@@ -206,27 +204,14 @@ export default function MovieDetail() {
     setReviewText("");
   };
 
-  const {
-    movie,
-    similar,
-    reviews,
-    providers,
-    poster,
-  } = data;
+  const { movie, similar, reviews, providers, poster } = data;
 
   if (!movie) {
-    return (
-      <div className="container page-container">
-        Loading...
-      </div>
-    );
+    return <div className="container page-container">Loading...</div>;
   }
 
   return (
-    <div
-      className="container page-container"
-      style={{ maxWidth: 900 }}
-    >
+    <div className="container page-container" style={{ maxWidth: 900 }}>
       <div
         style={{
           display: "flex",
@@ -239,9 +224,7 @@ export default function MovieDetail() {
           <img
             src={poster}
             alt={movie.title}
-            onError={(e) =>
-              (e.currentTarget.style.display = "none")
-            }
+            onError={(e) => (e.currentTarget.style.display = "none")}
             style={{
               width: 180,
               height: 270,
@@ -305,9 +288,7 @@ export default function MovieDetail() {
             )}
 
             {movie.imdbVotes && (
-              <div className="text-muted">
-                {movie.imdbVotes} IMDb votes
-              </div>
+              <div className="text-muted">{movie.imdbVotes} IMDb votes</div>
             )}
           </div>
         </div>
@@ -364,24 +345,16 @@ export default function MovieDetail() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(220px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
             gap: 12,
             fontSize: 13,
           }}
         >
-          <InfoItem
-            label="Director"
-            value={movie.director}
-          />
+          <InfoItem label="Director" value={movie.director} />
 
           <InfoItem
             label="Runtime"
-            value={
-              movie.runtime != null
-                ? `${movie.runtime} minutes`
-                : null
-            }
+            value={movie.runtime != null ? `${movie.runtime} minutes` : null}
           />
 
           <InfoItem
@@ -389,15 +362,9 @@ export default function MovieDetail() {
             value={formatDate(movie.releaseDate)}
           />
 
-          <InfoItem
-            label="Country"
-            value={movie.countries?.join(", ")}
-          />
+          <InfoItem label="Country" value={movie.countries?.join(", ")} />
 
-          <InfoItem
-            label="Language"
-            value={movie.languages?.join(", ")}
-          />
+          <InfoItem label="Language" value={movie.languages?.join(", ")} />
         </div>
       </div>
 
@@ -473,20 +440,14 @@ export default function MovieDetail() {
 
             <button
               className="btn"
-              onClick={() =>
-                apiCall(`/movies/${id}/watched`)
-              }
+              onClick={() => apiCall(`/movies/${id}/watched`)}
             >
-              {movie.watched
-                ? "✓ Watched"
-                : "Mark as watched"}
+              {movie.watched ? "✓ Watched" : "Mark as watched"}
             </button>
 
             <button
               className="btn"
-              onClick={() =>
-                apiCall(`/movies/${id}/rewatch`)
-              }
+              onClick={() => apiCall(`/movies/${id}/rewatch`)}
             >
               Rewatched ({movie.myRewatchCount || 0})
             </button>
@@ -500,17 +461,11 @@ export default function MovieDetail() {
               flexWrap: "wrap",
             }}
           >
-            <span
-              className="text-muted"
-              style={{ fontSize: 13 }}
-            >
+            <span className="text-muted" style={{ fontSize: 13 }}>
               Sign in to rate, mark as watched, or track rewatches.
             </span>
 
-            <Link
-              to="/login"
-              className="btn btn-primary"
-            >
+            <Link to="/login" className="btn btn-primary">
               Sign in
             </Link>
           </div>
@@ -524,8 +479,8 @@ export default function MovieDetail() {
               fontSize: 13,
             }}
           >
-            {movie.rewatch.watcherCount} people rewatched it a
-            median of {movie.rewatch.medianRewatches} time(s)
+            {movie.rewatch.watcherCount} people rewatched it a median of{" "}
+            {movie.rewatch.medianRewatches} time(s)
           </div>
         )}
 
@@ -551,8 +506,7 @@ export default function MovieDetail() {
             }}
           >
             Reel average: {movie.avgRating}★{" "}
-            {movie.numRatings != null &&
-              `(${movie.numRatings} ratings)`}
+            {movie.numRatings != null && `(${movie.numRatings} ratings)`}
           </div>
         )}
       </div>
@@ -639,15 +593,9 @@ export default function MovieDetail() {
             <span>Finding your next watch...</span>
           </div>
         ) : similar.length > 0 ? (
-          <MovieRow
-            title="Similar films"
-            movies={similar}
-          />
+          <MovieRow title="Similar films" movies={similar} />
         ) : (
-          <p
-            className="text-muted"
-            style={{ fontSize: 13 }}
-          >
+          <p className="text-muted" style={{ fontSize: 13 }}>
             No recommendations available.
           </p>
         )}
@@ -669,9 +617,7 @@ export default function MovieDetail() {
               className="input"
               rows={3}
               value={reviewText}
-              onChange={(e) =>
-                setReviewText(e.target.value)
-              }
+              onChange={(e) => setReviewText(e.target.value)}
               placeholder="What did you think?"
             />
 
@@ -692,17 +638,11 @@ export default function MovieDetail() {
               flexWrap: "wrap",
             }}
           >
-            <span
-              className="text-muted"
-              style={{ fontSize: 13 }}
-            >
+            <span className="text-muted" style={{ fontSize: 13 }}>
               Sign in to write a review.
             </span>
 
-            <Link
-              to="/login"
-              className="btn btn-primary"
-            >
+            <Link to="/login" className="btn btn-primary">
               Sign in
             </Link>
           </div>
@@ -727,10 +667,7 @@ export default function MovieDetail() {
             </div>
 
             {r.rating != null && (
-              <div
-                className="text-muted"
-                style={{ fontSize: 12 }}
-              >
+              <div className="text-muted" style={{ fontSize: 12 }}>
                 {r.rating}★
               </div>
             )}

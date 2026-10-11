@@ -27,9 +27,7 @@ export default function Signup() {
           params: { username: clean },
         })
         .then((r) =>
-          setUsernameStatus(
-            r.data.available ? "available" : "taken"
-          )
+          setUsernameStatus(r.data.available ? "available" : "taken"),
         )
         .catch(() => {
           setUsernameStatus(null);
@@ -91,9 +89,7 @@ export default function Signup() {
             className="input"
             placeholder="Username"
             value={username}
-            onChange={(e) =>
-              setUsername(e.target.value.toLowerCase())
-            }
+            onChange={(e) => setUsername(e.target.value.toLowerCase())}
             required
           />
 

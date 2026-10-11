@@ -12,7 +12,7 @@ async function submitOnboarding(req, res) {
       favoriteMovieIds: favoriteMovieIds || [],
       onboarded: true,
     },
-    { new: true }
+    { new: true },
   );
 
   res.json(publicUser(user));

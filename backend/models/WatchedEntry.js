@@ -6,7 +6,7 @@ const watchedSchema = new mongoose.Schema(
     movieId: { type: Number, required: true },
     watchedAt: { type: Date, default: Date.now },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 watchedSchema.index({ user: 1, movieId: 1 }, { unique: true });

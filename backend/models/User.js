@@ -7,7 +7,7 @@ const socialsSchema = new mongoose.Schema(
     letterboxd: String,
     website: String,
   },
-  { _id: false }
+  { _id: false },
 );
 
 const userSchema = new mongoose.Schema(
@@ -73,7 +73,7 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 module.exports = mongoose.model("User", userSchema);

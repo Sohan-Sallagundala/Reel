@@ -4,7 +4,11 @@ import client from "../api/client";
 
 export default function PersonCard({ person }) {
   const [state, setState] = useState(
-    person.isFollowing ? "following" : person.requestPending ? "requested" : "none"
+    person.isFollowing
+      ? "following"
+      : person.requestPending
+        ? "requested"
+        : "none",
   );
 
   async function sendRequest() {
@@ -17,10 +21,23 @@ export default function PersonCard({ person }) {
   }
 
   return (
-    <div className="card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 14 }}>
-      <Link to={`/profile/${person.id}`} style={{ display: "flex", flexDirection: "column" }}>
+    <div
+      className="card"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: 14,
+      }}
+    >
+      <Link
+        to={`/profile/${person.id}`}
+        style={{ display: "flex", flexDirection: "column" }}
+      >
         <span style={{ fontWeight: 500 }}>{person.name}</span>
-        <span className="text-muted" style={{ fontSize: 12 }}>@{person.username}</span>
+        <span className="text-muted" style={{ fontSize: 12 }}>
+          @{person.username}
+        </span>
       </Link>
 
       {state === "following" ? (
@@ -28,7 +45,9 @@ export default function PersonCard({ person }) {
       ) : state === "requested" ? (
         <span className="pill">Requested</span>
       ) : (
-        <button className="btn" onClick={sendRequest}>Follow</button>
+        <button className="btn" onClick={sendRequest}>
+          Follow
+        </button>
       )}
     </div>
   );

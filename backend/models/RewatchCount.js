@@ -6,7 +6,7 @@ const rewatchSchema = new mongoose.Schema(
     movieId: { type: Number, required: true },
     count: { type: Number, default: 0 },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 rewatchSchema.index({ user: 1, movieId: 1 }, { unique: true });

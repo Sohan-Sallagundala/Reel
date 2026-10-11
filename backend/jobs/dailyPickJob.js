@@ -14,16 +14,25 @@ async function generateDailyPicks() {
     const exists = await DailyPick.findOne({ user: user._id, date: today });
     if (exists) continue;
 
-    const watched = await WatchedEntry.find({ user: user._id }).select("movieId");
+    const watched = await WatchedEntry.find({ user: user._id }).select(
+      "movieId",
+    );
     const exclude = watched.map((w) => w.movieId);
 
     try {
-      const { data } = await recommenderClient.get(`/movies/of-the-day/${recommenderUserId(user._id)}`, {
-        params: { exclude: exclude.join(",") },
-      });
+      const { data } = await recommenderClient.get(
+        `/movies/of-the-day/${recommenderUserId(user._id)}`,
+        {
+          params: { exclude: exclude.join(",") },
+        },
+      );
       if (!data.movieId) continue;
 
-      const pick = await DailyPick.create({ user: user._id, date: today, movieId: data.movieId });
+      const pick = await DailyPick.create({
+        user: user._id,
+        date: today,
+        movieId: data.movieId,
+      });
     } catch (err) {
       console.error(`[daily-pick] failed for user ${user._id}:`, err.message);
     }

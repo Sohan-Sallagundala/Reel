@@ -20,16 +20,29 @@ export default function MoviePicker({ selected, onChange }) {
 
   return (
     <div>
-      <input className="input" placeholder="Search for a movie..." value={query} onChange={(e) => search(e.target.value)} />
+      <input
+        className="input"
+        placeholder="Search for a movie..."
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
       {results.length > 0 && (
         <div className="card" style={{ marginTop: 8, padding: 8 }}>
           {results.map((m) => (
             <div
               key={m.id}
               onClick={() => toggle(m)}
-              style={{ padding: "8px 10px", cursor: "pointer", borderRadius: 8 }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--card-raised)")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+              style={{
+                padding: "8px 10px",
+                cursor: "pointer",
+                borderRadius: 8,
+              }}
+              onMouseEnter={(e) =>
+                (e.currentTarget.style.background = "var(--card-raised)")
+              }
+              onMouseLeave={(e) =>
+                (e.currentTarget.style.background = "transparent")
+              }
             >
               {m.title} {selected.find((s) => s.id === m.id) ? "✓" : ""}
             </div>
@@ -38,7 +51,9 @@ export default function MoviePicker({ selected, onChange }) {
       )}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
         {selected.map((m) => (
-          <span key={m.id} className="pill">{m.title}</span>
+          <span key={m.id} className="pill">
+            {m.title}
+          </span>
         ))}
       </div>
     </div>

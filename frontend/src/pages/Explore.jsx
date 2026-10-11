@@ -67,7 +67,7 @@ export default function Explore() {
 
         // Find movies that don't have a TMDB poster.
         const missingPosterMovies = moviesWithPosters.filter(
-          (movie) => !movie.posterPath
+          (movie) => !movie.posterPath,
         );
 
         if (missingPosterMovies.length === 0) {
@@ -78,13 +78,9 @@ export default function Explore() {
         const fallbackResults = await Promise.allSettled(
           missingPosterMovies.map(async (movie) => {
             try {
-              const response = await client.get(
-                `/movies/${movie.id}/omdb`
-              );
+              const response = await client.get(`/movies/${movie.id}/omdb`);
 
-              const omdbPoster = getPosterUrl(
-                response.data?.poster
-              );
+              const omdbPoster = getPosterUrl(response.data?.poster);
 
               return {
                 id: movie.id,
@@ -96,7 +92,7 @@ export default function Explore() {
                 posterPath: null,
               };
             }
-          })
+          }),
         );
 
         if (cancelled) return;
@@ -105,10 +101,7 @@ export default function Explore() {
 
         fallbackResults.forEach((result) => {
           if (result.status === "fulfilled") {
-            fallbackMap.set(
-              result.value.id,
-              result.value.posterPath
-            );
+            fallbackMap.set(result.value.id, result.value.posterPath);
           }
         });
 
@@ -122,7 +115,7 @@ export default function Explore() {
             }
 
             return movie;
-          })
+          }),
         );
       } catch (err) {
         if (!cancelled) {
@@ -209,25 +202,16 @@ export default function Explore() {
         ))}
       </div>
 
-      {loading && (
-        <p className="text-muted">
-          Loading movies...
-        </p>
-      )}
+      {loading && <p className="text-muted">Loading movies...</p>}
 
       <div className="movie-grid">
         {movies.map((m) => (
-          <MovieCard
-            key={m.id}
-            movie={m}
-          />
+          <MovieCard key={m.id} movie={m} />
         ))}
       </div>
 
       {!loading && movies.length === 0 && (
-        <p className="text-muted">
-          No movies match these filters.
-        </p>
+        <p className="text-muted">No movies match these filters.</p>
       )}
 
       <div

@@ -4,7 +4,18 @@ import client from "../api/client";
 import { useAuth } from "../context/AuthContext.jsx";
 import MoviePicker from "../components/MoviePicker.jsx";
 
-const GENRES = ["Action", "Comedy", "Drama", "Science Fiction", "Horror", "Romance", "Thriller", "Animation", "Documentary", "Fantasy"];
+const GENRES = [
+  "Action",
+  "Comedy",
+  "Drama",
+  "Science Fiction",
+  "Horror",
+  "Romance",
+  "Thriller",
+  "Animation",
+  "Documentary",
+  "Fantasy",
+];
 
 export default function Onboarding() {
   const [genres, setGenres] = useState([]);
@@ -14,13 +25,18 @@ export default function Onboarding() {
   const navigate = useNavigate();
 
   function toggleGenre(g) {
-    setGenres((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
+    setGenres((prev) =>
+      prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g],
+    );
   }
 
   async function handleSubmit() {
     const { data } = await client.post("/onboarding", {
       favoriteGenres: genres,
-      favoriteDirectors: directors.split(",").map((d) => d.trim()).filter(Boolean),
+      favoriteDirectors: directors
+        .split(",")
+        .map((d) => d.trim())
+        .filter(Boolean),
       favoriteMovieIds: movies.map((m) => m.id),
     });
     setUser(data);
@@ -28,9 +44,14 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="container" style={{ maxWidth: 640, paddingTop: 60, paddingBottom: 60 }}>
+    <div
+      className="container"
+      style={{ maxWidth: 640, paddingTop: 60, paddingBottom: 60 }}
+    >
       <h1>Tell us what you like</h1>
-      <p className="text-muted">This helps Reel recommend movies before you've rated anything.</p>
+      <p className="text-muted">
+        This helps Reel recommend movies before you've rated anything.
+      </p>
 
       <h3 style={{ marginTop: 32, marginBottom: 12 }}>Favorite genres</h3>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
@@ -39,7 +60,11 @@ export default function Onboarding() {
             key={g}
             onClick={() => toggleGenre(g)}
             className="btn"
-            style={genres.includes(g) ? { background: "var(--purple)", borderColor: "var(--purple)" } : {}}
+            style={
+              genres.includes(g)
+                ? { background: "var(--purple)", borderColor: "var(--purple)" }
+                : {}
+            }
           >
             {g}
           </button>
@@ -57,7 +82,11 @@ export default function Onboarding() {
       <h3 style={{ marginTop: 32, marginBottom: 12 }}>A few movies you love</h3>
       <MoviePicker selected={movies} onChange={setMovies} />
 
-      <button className="btn btn-primary" style={{ marginTop: 32 }} onClick={handleSubmit}>
+      <button
+        className="btn btn-primary"
+        style={{ marginTop: 32 }}
+        onClick={handleSubmit}
+      >
         Finish setup
       </button>
     </div>

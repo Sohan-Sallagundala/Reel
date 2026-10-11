@@ -11,10 +11,18 @@ export default function FollowersPage() {
   }, [id, kind]);
 
   return (
-    <div className="container" style={{ paddingTop: 32, paddingBottom: 60, maxWidth: 480 }}>
+    <div
+      className="container"
+      style={{ paddingTop: 32, paddingBottom: 60, maxWidth: 480 }}
+    >
       <h1 style={{ textTransform: "capitalize", marginBottom: 20 }}>{kind}</h1>
       {people.map((p) => (
-        <Link key={p.id} to={`/profile/${p.id}`} className="card" style={{ display: "block", padding: 14, marginBottom: 10 }}>
+        <Link
+          key={p.id}
+          to={`/profile/${p.id}`}
+          className="card"
+          style={{ display: "block", padding: 14, marginBottom: 10 }}
+        >
           {p.name}
         </Link>
       ))}

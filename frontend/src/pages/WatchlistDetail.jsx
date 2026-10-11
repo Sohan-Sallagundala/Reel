@@ -31,7 +31,6 @@ export default function WatchlistDetail() {
       .catch(() => {});
   }, [id]);
 
-
   const userId = user?.id || user?._id;
   const isOwner = list && user && String(list.owner) === String(userId);
   const isCollaborator =
@@ -43,8 +42,8 @@ export default function WatchlistDetail() {
   async function addSelected() {
     await Promise.all(
       addMovies.map((m) =>
-        client.post(`/watchlists/${id}/movies`, { movieId: m.id })
-      )
+        client.post(`/watchlists/${id}/movies`, { movieId: m.id }),
+      ),
     );
     setAddMovies([]);
     load();
@@ -74,12 +73,28 @@ export default function WatchlistDetail() {
     setCollaboratorId("");
   }
 
-  if (error) return <div className="container" style={{ paddingTop: 40 }}>{error}</div>;
-  if (!list) return <div className="container" style={{ paddingTop: 40 }}>Loading...</div>;
+  if (error)
+    return (
+      <div className="container" style={{ paddingTop: 40 }}>
+        {error}
+      </div>
+    );
+  if (!list)
+    return (
+      <div className="container" style={{ paddingTop: 40 }}>
+        Loading...
+      </div>
+    );
 
   return (
     <div className="container" style={{ paddingTop: 32, paddingBottom: 60 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
         <div>
           <h1>{list.name}</h1>
           <p className="text-muted">{list.visibility} watchlist</p>
@@ -102,7 +117,7 @@ export default function WatchlistDetail() {
             <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8 }}>
               {m.title}
             </div>
-            
+
             {canEdit && (
               <button
                 className="btn"
@@ -137,7 +152,9 @@ export default function WatchlistDetail() {
 
       {isOwner && (
         <div style={{ marginTop: 28 }}>
-          <h3 style={{ fontSize: 14, marginBottom: 10 }}>Invite a collaborator</h3>
+          <h3 style={{ fontSize: 14, marginBottom: 10 }}>
+            Invite a collaborator
+          </h3>
           <div style={{ display: "flex", gap: 8, maxWidth: 400 }}>
             <input
               className="input"

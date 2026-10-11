@@ -1,6 +1,7 @@
 const jwt = require("jsonwebtoken");
 
-function requireAuth(req, res, next) { //User MUST be logged in
+function requireAuth(req, res, next) {
+  //User MUST be logged in
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
 
@@ -17,7 +18,8 @@ function requireAuth(req, res, next) { //User MUST be logged in
   }
 }
 
-function optionalAuth(req, res, next) { //User MAY be logged in
+function optionalAuth(req, res, next) {
+  //User MAY be logged in
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
 
@@ -26,8 +28,7 @@ function optionalAuth(req, res, next) { //User MAY be logged in
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     req.userId = payload.userId;
-  } catch (err) {
-  }
+  } catch (err) {}
   next();
 }
 
