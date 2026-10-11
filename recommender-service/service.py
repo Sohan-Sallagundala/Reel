@@ -14,9 +14,7 @@ app = Flask(__name__)
 CORS(app)
 
 
-# --------------------------------------------------
 # Configuration
-# --------------------------------------------------
 
 DATA_PATH = os.environ.get("ML_PATH", "./data/ml-latest-small/")
 
@@ -27,9 +25,7 @@ TMDB_CREDITS_PATH = os.environ.get("TMDB_CREDITS_PATH", "./data/tmdb_5000_credit
 SERVICE_TOKEN = os.environ.get("RECOMMENDER_SERVICE_TOKEN", "")
 
 
-# --------------------------------------------------
 # Global state
-# --------------------------------------------------
 
 recommender = None
 load_error = None
@@ -39,9 +35,7 @@ load_error = None
 retrain_lock = threading.Lock()
 
 
-# --------------------------------------------------
 # Load recommender model
-# --------------------------------------------------
 
 
 def load_model():
@@ -76,9 +70,7 @@ def load_model():
 load_model()
 
 
-# --------------------------------------------------
 # Authentication / model readiness
-# --------------------------------------------------
 
 
 @app.before_request
@@ -105,9 +97,7 @@ def check_token():
         return jsonify({"error": "model loading"}), 503
 
 
-# --------------------------------------------------
 # Helpers
-# --------------------------------------------------
 
 
 def parse_ids(raw):
@@ -117,9 +107,7 @@ def parse_ids(raw):
     return [int(x) for x in raw.split(",") if x.strip().isdigit()]
 
 
-# --------------------------------------------------
 # Health
-# --------------------------------------------------
 
 
 @app.route("/health")
@@ -134,9 +122,7 @@ def health():
     return jsonify({"status": "ok", "movies_loaded": recommender.n_items})
 
 
-# --------------------------------------------------
 # Personalized recommendations
-# --------------------------------------------------
 
 
 @app.route("/recommend/<int:user_id>")
@@ -160,9 +146,7 @@ def recommend(user_id):
     return jsonify({"cold_start": False, "results": output})
 
 
-# --------------------------------------------------
 # Cold-start recommendations
-# --------------------------------------------------
 
 
 @app.route("/recommend/cold-start", methods=["POST"])
@@ -185,9 +169,7 @@ def cold_start():
     return jsonify({"results": results})
 
 
-# --------------------------------------------------
 # Mood recommendations
-# --------------------------------------------------
 
 
 @app.route("/recommend/mood", methods=["POST"])
@@ -250,9 +232,7 @@ def mood_recommend():
     return jsonify({"movieId": pick})
 
 
-# --------------------------------------------------
 # Similar movies
-# --------------------------------------------------
 
 
 @app.route("/movies/<int:movie_id>/similar")
@@ -270,9 +250,7 @@ def similar_movies(movie_id):
     return jsonify(results)
 
 
-# --------------------------------------------------
 # Recommendation explanation
-# --------------------------------------------------
 
 
 @app.route("/movies/<int:movie_id>/why")
@@ -305,9 +283,7 @@ def why_recommend(movie_id):
     return jsonify(explanation)
 
 
-# --------------------------------------------------
 # User taste profile
-# --------------------------------------------------
 
 
 @app.route("/users/<int:user_id>/taste-profile")
@@ -328,9 +304,7 @@ def taste_profile(user_id):
     )
 
 
-# --------------------------------------------------
 # Movie of the day
-# --------------------------------------------------
 
 
 @app.route("/movies/of-the-day/<int:user_id>")
@@ -368,9 +342,7 @@ def movie_of_the_day(user_id):
     return jsonify({"movieId": rng.choice(pool)})
 
 
-# --------------------------------------------------
 # Watchlist recommendations
-# --------------------------------------------------
 
 
 @app.route("/recommend/watchlist", methods=["POST"])
@@ -394,9 +366,7 @@ def watchlist_recommend():
     return jsonify({"results": results})
 
 
-# --------------------------------------------------
 # Random recommendation
-# --------------------------------------------------
 
 
 @app.route("/recommend/random", methods=["POST"])
@@ -415,9 +385,7 @@ def random_recommend():
     return jsonify({"movieId": (random.choice(pool) if pool else None)})
 
 
-# --------------------------------------------------
 # Retrain
-# --------------------------------------------------
 
 
 @app.route("/retrain", methods=["POST"])
@@ -441,9 +409,7 @@ def retrain():
     )
 
 
-# --------------------------------------------------
 # Local development
-# --------------------------------------------------
 
 if __name__ == "__main__":
 
