@@ -1,5 +1,6 @@
+
 import React from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Link } from "react-router-dom";
 
 import Navbar from "./components/Navbar.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -16,6 +17,40 @@ import Profile from "./pages/Profile.jsx";
 import Watchlists from "./pages/Watchlists.jsx";
 import WatchlistDetail from "./pages/WatchlistDetail.jsx";
 import FollowersPage from "./pages/FollowersPage.jsx";
+
+function Footer() {
+  return (
+    <footer
+      style={{
+        borderTop: "1px solid rgba(128, 128, 128, 0.18)",
+        padding: "22px 5%",
+        marginTop: "50px",
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: "12px",
+        color: "rgba(180, 180, 190, 0.7)",
+        fontSize: "13px",
+      }}
+    >
+      <span>
+        © {new Date().getFullYear()} REEL. — An independent student project.
+      </span>
+
+      <Link
+        to="/privacy"
+        style={{
+          color: "inherit",
+          textDecoration: "none",
+          transition: "color 0.2s ease",
+        }}
+      >
+        Privacy Policy
+      </Link>
+    </footer>
+  );
+}
 
 export default function App() {
   return (
@@ -46,6 +81,8 @@ export default function App() {
         <Route path="/profile/:id/:kind" element={<FollowersPage />} />
         <Route path="/watchlists/:id" element={<WatchlistDetail />} />
       </Routes>
+
+      <Footer />
     </>
   );
 }
