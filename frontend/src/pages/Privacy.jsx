@@ -135,14 +135,7 @@ export default function Privacy() {
       </section>
 
       <section style={sectionStyle}>
-        <h2>9. Contact</h2>
-
-        <p style={paragraphStyle}>
-          For privacy questions or requests, contact:{" "}
-          <a href="mailto:REPLACE_WITH_YOUR_EMAIL">
-            REPLACE_WITH_YOUR_EMAIL
-          </a>.
-        </p>
+        
 
         <p
           className="text-muted"
