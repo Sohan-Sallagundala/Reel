@@ -65,6 +65,15 @@ export default function Login() {
         </button>
       </form>
 
+      <p
+        className="text-muted"
+        style={{ marginTop: 14, fontSize: 12, lineHeight: 1.6 }}
+      >
+        REEL. is an independent student project. Account information is stored
+        to provide app features.{" "}
+        <Link to="/privacy">Read the Privacy Policy</Link>.
+      </p>
+
       <p className="text-muted" style={{ marginTop: 20 }}>
         No account? <Link to="/signup">Sign up</Link>
       </p>
